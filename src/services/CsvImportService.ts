@@ -31,7 +31,10 @@ interface PendingClinicalNote {
 }
 
 function normalizeHeader(header: string): string {
-  return header.replace(/\uFEFF/g, "").trim().toLowerCase();
+  return header
+    .replace(/\uFEFF/g, "")
+    .trim()
+    .toLowerCase();
 }
 
 function cleanValue(value: string | undefined): string {
@@ -118,7 +121,11 @@ function extractCodiceFiscale(...values: string[]): string {
   return "";
 }
 
-function composeIdentityKey(nome: string, cognome: string, dataNascita: string): string {
+function composeIdentityKey(
+  nome: string,
+  cognome: string,
+  dataNascita: string,
+): string {
   return `${safeLower(nome)}::${safeLower(cognome)}::${dataNascita}`;
 }
 
@@ -161,8 +168,10 @@ function shouldSkipAppointmentStatus(status: string): boolean {
 
 function mapStatusToConclusion(status: string): string {
   if (status === "scheduled") return "Appuntamento pianificato";
-  if (status === "confirmedbypatient") return "Appuntamento confermato dalla paziente";
-  if (status === "confirmedbyadmin") return "Appuntamento confermato dalla segreteria";
+  if (status === "confirmedbypatient")
+    return "Appuntamento confermato dalla paziente";
+  if (status === "confirmedbyadmin")
+    return "Appuntamento confermato dalla segreteria";
   if (status === "waitingforconfirmation") return "In attesa di conferma";
   if (!status) return "Importato da agenda";
   return `Stato agenda: ${status}`;
@@ -240,8 +249,10 @@ async function decodeFileText(file: File): Promise<string> {
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
 
-  const hasUtf16LeBom = bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe;
-  const hasUtf16BeBom = bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff;
+  const hasUtf16LeBom =
+    bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe;
+  const hasUtf16BeBom =
+    bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff;
 
   try {
     if (hasUtf16LeBom) return new TextDecoder("utf-16le").decode(buffer);
@@ -258,17 +269,25 @@ async function decodeFileText(file: File): Promise<string> {
   }
 }
 
-function composeVisitKey(patientId: string, date: string, description: string): string {
+function composeVisitKey(
+  patientId: string,
+  date: string,
+  description: string,
+): string {
   return `${patientId}::${date}::${description.trim().toLowerCase()}`;
 }
 
-export type CsvImportProgress = { phase: string; current: number; total: number };
+export type CsvImportProgress = {
+  phase: string;
+  current: number;
+  total: number;
+};
 
 export class CsvImportService {
   static async importPatientsAndAppointments(
     patientsFile: File,
     appointmentsFile: File,
-    onProgress?: (p: CsvImportProgress) => void
+    onProgress?: (p: CsvImportProgress) => void,
   ): Promise<ImportResult> {
     const result: ImportResult = {
       patientsImported: 0,
@@ -286,7 +305,9 @@ export class CsvImportService {
     ]);
 
     const existingVisitKeys = new Set(
-      existingVisits.map((v) => composeVisitKey(v.patientId, v.dataVisita, v.descrizioneClinica))
+      existingVisits.map((v) =>
+        composeVisitKey(v.patientId, v.dataVisita, v.descrizioneClinica),
+      ),
     );
 
     const patientRows = parseCsvSemicolon(patientsText);
@@ -297,44 +318,73 @@ export class CsvImportService {
     const pendingClinicalNotes: PendingClinicalNote[] = [];
 
     const existingPatients = await PatientService.getAllPatients();
-    type PatientType = Awaited<ReturnType<typeof PatientService.getAllPatients>>[number];
+    type PatientType = Awaited<
+      ReturnType<typeof PatientService.getAllPatients>
+    >[number];
     const byCf = new Map<string, PatientType>();
     const byIdentity = new Map<string, PatientType>();
     for (const p of existingPatients) {
-      if (p.codiceFiscale) byCf.set(String(p.codiceFiscale).trim().toUpperCase(), p);
-      byIdentity.set(composeIdentityKey(p.nome || "", p.cognome || "", p.dataNascita || ""), p);
+      if (p.codiceFiscale)
+        byCf.set(String(p.codiceFiscale).trim().toUpperCase(), p);
+      byIdentity.set(
+        composeIdentityKey(p.nome || "", p.cognome || "", p.dataNascita || ""),
+        p,
+      );
     }
 
-    if (onProgress) onProgress({ phase: 'Pazienti', current: 0, total: Math.max(1, totalPatients) });
+    if (onProgress)
+      onProgress({
+        phase: "Pazienti",
+        current: 0,
+        total: Math.max(1, totalPatients),
+      });
 
-    for (let patientRowIndex = 0; patientRowIndex < patientRows.length; patientRowIndex += 1) {
-      if (onProgress) onProgress({ phase: 'Pazienti', current: patientRowIndex + 1, total: Math.max(1, totalPatients) });
+    for (
+      let patientRowIndex = 0;
+      patientRowIndex < patientRows.length;
+      patientRowIndex += 1
+    ) {
+      if (onProgress)
+        onProgress({
+          phase: "Pazienti",
+          current: patientRowIndex + 1,
+          total: Math.max(1, totalPatients),
+        });
       const row = patientRows[patientRowIndex];
       const rowNum = patientRowIndex + 1;
       const sourceId = cleanValue(row["id"]);
       const nome = cleanValue(row["first name"]);
       const cognome = cleanValue(row["last name"]);
       const email = cleanValue(row["email"]);
-      const telefono = cleanValue(row["phone"] || row["additional phone"] || row["number"]);
+      const telefono = cleanValue(
+        row["phone"] || row["additional phone"] || row["number"],
+      );
       const dataNascita = parseDateLike(row["date of birth"]);
       const luogoNascita = cleanValue(row["born city"] || row["address city"]);
       const sesso = parseGender(row["gender"]);
       const indirizzo = buildAddress(row);
       const clinicalNote = buildClinicalNote(row);
-      const cfFromRow = cleanValue(row["codice fiscale"] || row["codicefiscale"] || row["cf"]);
+      const cfFromRow = cleanValue(
+        row["codice fiscale"] || row["codicefiscale"] || row["cf"],
+      );
 
-      const hasUsefulData = Boolean(sourceId || nome || cognome || email || telefono);
+      const hasUsefulData = Boolean(
+        sourceId || nome || cognome || email || telefono,
+      );
       if (!hasUsefulData) {
         result.patientsSkipped += 1;
         importDevLog(`Paziente riga ${rowNum} saltato: nessun dato utile.`);
         continue;
       }
 
-      const codiceFiscale = cfFromRow ? cfFromRow.trim().toUpperCase() : undefined;
+      const codiceFiscale = cfFromRow
+        ? cfFromRow.trim().toUpperCase()
+        : undefined;
       const identityKey = composeIdentityKey(nome, cognome, dataNascita || "");
       const existing =
         (codiceFiscale ? byCf.get(codiceFiscale) : null) ??
-        (identityKey !== "::" ? byIdentity.get(identityKey) : null) ?? null;
+        (identityKey !== "::" ? byIdentity.get(identityKey) : null) ??
+        null;
 
       if (existing) {
         sourceIdToInternalPatientId.set(sourceId, existing.id);
@@ -346,7 +396,9 @@ export class CsvImportService {
           (codiceFiscale && !existing.codiceFiscale);
 
         if (needsUpdate) {
-          const updatePayload: Parameters<typeof PatientService.updatePatient>[1] = {
+          const updatePayload: Parameters<
+            typeof PatientService.updatePatient
+          >[1] = {
             email: existing.email || email || undefined,
             telefono: existing.telefono || telefono || undefined,
             indirizzo: existing.indirizzo || indirizzo,
@@ -356,17 +408,32 @@ export class CsvImportService {
             updatePayload.codiceFiscale = codiceFiscale;
             updatePayload.codiceFiscaleGenerato = false;
           }
-          const updated = await PatientService.updatePatient(existing.id, updatePayload);
-          if (updated.codiceFiscale) byCf.set(updated.codiceFiscale.trim().toUpperCase(), updated);
-          byIdentity.set(composeIdentityKey(updated.nome || "", updated.cognome || "", updated.dataNascita || ""), updated);
+          const updated = await PatientService.updatePatient(
+            existing.id,
+            updatePayload,
+          );
+          if (updated.codiceFiscale)
+            byCf.set(updated.codiceFiscale.trim().toUpperCase(), updated);
+          byIdentity.set(
+            composeIdentityKey(
+              updated.nome || "",
+              updated.cognome || "",
+              updated.dataNascita || "",
+            ),
+            updated,
+          );
           result.patientsUpdated += 1;
         } else {
           result.patientsSkipped += 1;
-          importDevLog(`Paziente riga ${rowNum} saltato: già presente, nessun aggiornamento.`);
+          importDevLog(
+            `Paziente riga ${rowNum} saltato: già presente, nessun aggiornamento.`,
+          );
         }
       } else {
         const newPatient = await PatientService.addPatient({
-          ...(codiceFiscale ? { codiceFiscale, codiceFiscaleGenerato: false } : {}),
+          ...(codiceFiscale
+            ? { codiceFiscale, codiceFiscaleGenerato: false }
+            : {}),
           nome: nome || "Sconosciuto",
           cognome: cognome || "Sconosciuto",
           dataNascita: dataNascita || "",
@@ -378,8 +445,16 @@ export class CsvImportService {
         });
 
         sourceIdToInternalPatientId.set(sourceId, newPatient.id);
-        if (newPatient.codiceFiscale) byCf.set(newPatient.codiceFiscale.trim().toUpperCase(), newPatient);
-        byIdentity.set(composeIdentityKey(newPatient.nome || "", newPatient.cognome || "", newPatient.dataNascita || ""), newPatient);
+        if (newPatient.codiceFiscale)
+          byCf.set(newPatient.codiceFiscale.trim().toUpperCase(), newPatient);
+        byIdentity.set(
+          composeIdentityKey(
+            newPatient.nome || "",
+            newPatient.cognome || "",
+            newPatient.dataNascita || "",
+          ),
+          newPatient,
+        );
         result.patientsImported += 1;
 
         if (clinicalNote) {
@@ -392,12 +467,17 @@ export class CsvImportService {
       }
     }
 
-
     const totalNotes = pendingClinicalNotes.length;
-    if (totalNotes > 0 && onProgress) onProgress({ phase: 'Note cliniche', current: 0, total: totalNotes });
+    if (totalNotes > 0 && onProgress)
+      onProgress({ phase: "Note cliniche", current: 0, total: totalNotes });
     let notesDone = 0;
     for (const note of pendingClinicalNotes) {
-      if (onProgress) onProgress({ phase: 'Note cliniche', current: ++notesDone, total: totalNotes });
+      if (onProgress)
+        onProgress({
+          phase: "Note cliniche",
+          current: ++notesDone,
+          total: totalNotes,
+        });
       const description = "Anamnesi iniziale importata da storico paziente";
       const key = composeVisitKey(note.patientId, note.dataVisita, description);
       if (existingVisitKeys.has(key)) {
@@ -420,30 +500,51 @@ export class CsvImportService {
     }
 
     const totalVisits = appointmentRows.length;
-    if (onProgress) onProgress({ phase: 'Visite', current: 0, total: Math.max(1, totalVisits) });
-    for (let visitRowIndex = 0; visitRowIndex < appointmentRows.length; visitRowIndex += 1) {
-      if (onProgress) onProgress({ phase: 'Visite', current: visitRowIndex + 1, total: Math.max(1, totalVisits) });
+    if (onProgress)
+      onProgress({
+        phase: "Visite",
+        current: 0,
+        total: Math.max(1, totalVisits),
+      });
+    for (
+      let visitRowIndex = 0;
+      visitRowIndex < appointmentRows.length;
+      visitRowIndex += 1
+    ) {
+      if (onProgress)
+        onProgress({
+          phase: "Visite",
+          current: visitRowIndex + 1,
+          total: Math.max(1, totalVisits),
+        });
       const row = appointmentRows[visitRowIndex];
       const visitRowNum = visitRowIndex + 1;
       const externalPatientId = cleanValue(row["patientid"]);
-      const internalPatientId = sourceIdToInternalPatientId.get(externalPatientId);
+      const internalPatientId =
+        sourceIdToInternalPatientId.get(externalPatientId);
       if (!internalPatientId) {
         result.visitsSkipped += 1;
-        importDevLog(`Appuntamento riga ${visitRowNum} saltato: patientId esterno non mappato.`);
+        importDevLog(
+          `Appuntamento riga ${visitRowNum} saltato: patientId esterno non mappato.`,
+        );
         continue;
       }
 
       const status = normalizeAppointmentStatus(row["appointment status"]);
       if (shouldSkipAppointmentStatus(status)) {
         result.visitsSkipped += 1;
-        importDevLog(`Appuntamento riga ${visitRowNum} saltato: stato cancellato.`);
+        importDevLog(
+          `Appuntamento riga ${visitRowNum} saltato: stato cancellato.`,
+        );
         continue;
       }
 
       const date = parseDateTimeForVisit(row["start time"]);
       if (!date) {
         result.visitsSkipped += 1;
-        importDevLog(`Appuntamento riga ${visitRowNum} saltato: data non valida.`);
+        importDevLog(
+          `Appuntamento riga ${visitRowNum} saltato: data non valida.`,
+        );
         continue;
       }
 
@@ -455,7 +556,9 @@ export class CsvImportService {
       const key = composeVisitKey(internalPatientId, date, description);
       if (existingVisitKeys.has(key)) {
         result.visitsSkipped += 1;
-        importDevLog(`Appuntamento riga ${visitRowNum} saltato: visita duplicata.`);
+        importDevLog(
+          `Appuntamento riga ${visitRowNum} saltato: visita duplicata.`,
+        );
         continue;
       }
 
@@ -479,7 +582,7 @@ export class CsvImportService {
 
   static async importDoctorlibPatients(
     csvFile: File,
-    onProgress?: (p: CsvImportProgress) => void
+    onProgress?: (p: CsvImportProgress) => void,
   ): Promise<DoctorlibImportResult> {
     const result: DoctorlibImportResult = {
       patientsImported: 0,
@@ -494,7 +597,12 @@ export class CsvImportService {
 
     const rows = parseCsvSemicolon(csvText);
     const totalRows = rows.length;
-    if (onProgress) onProgress({ phase: 'Pazienti Doctorlib', current: 0, total: Math.max(1, totalRows) });
+    if (onProgress)
+      onProgress({
+        phase: "Pazienti Doctorlib",
+        current: 0,
+        total: Math.max(1, totalRows),
+      });
 
     const byCf = new Map<string, (typeof existingPatients)[number]>();
     const byIdentity = new Map<string, (typeof existingPatients)[number]>();
@@ -503,33 +611,57 @@ export class CsvImportService {
 
     for (const p of existingPatients) {
       if (p.codiceFiscale) byCf.set(p.codiceFiscale.toUpperCase(), p);
-      byIdentity.set(composeIdentityKey(p.nome, p.cognome, p.dataNascita || ""), p);
+      byIdentity.set(
+        composeIdentityKey(p.nome, p.cognome, p.dataNascita || ""),
+        p,
+      );
       if (p.email) byEmail.set(normalizeEmail(p.email), p);
       if (p.telefono) byPhone.set(normalizePhone(p.telefono), p);
     }
 
     for (let docRowIndex = 0; docRowIndex < rows.length; docRowIndex += 1) {
-      if (onProgress) onProgress({ phase: 'Pazienti Doctorlib', current: docRowIndex + 1, total: Math.max(1, totalRows) });
+      if (onProgress)
+        onProgress({
+          phase: "Pazienti Doctorlib",
+          current: docRowIndex + 1,
+          total: Math.max(1, totalRows),
+        });
       const row = rows[docRowIndex];
       const docRowNum = docRowIndex + 1;
       const sourceId = cleanValue(row["id"] || row["import_identifier"]);
-      const nome = cleanValue(row["first_name"] || row["first name"] || row["name"]);
-      const cognome = cleanValue(row["last_name"] || row["last name"] || row["surname"]);
-      const dataNascita = parseDateLike(row["birthdate"] || row["date of birth"]);
+      const nome = cleanValue(
+        row["first_name"] || row["first name"] || row["name"],
+      );
+      const cognome = cleanValue(
+        row["last_name"] || row["last name"] || row["surname"],
+      );
+      const dataNascita = parseDateLike(
+        row["birthdate"] || row["date of birth"],
+      );
       const email = cleanValue(row["email"]);
-      const telefono = normalizePhone(row["phone_number"] || row["phone"] || row["secondary_phone_number"]);
+      const telefono = normalizePhone(
+        row["phone_number"] || row["phone"] || row["secondary_phone_number"],
+      );
       const indirizzo = cleanValue(row["address"]);
       const cap = cleanValue(row["zipcode"]);
       const citta = cleanValue(row["city"]);
-      const luogoNascita = citta || cleanValue(row["birthplace"] || row["born city"]);
+      const luogoNascita =
+        citta || cleanValue(row["birthplace"] || row["born city"]);
       const sesso = parseGender(row["gender"]);
       const notes = cleanValue(row["notes"]);
-      const encryptedIdentifier = cleanValue(row["server_encrypted_identifier"]);
+      const encryptedIdentifier = cleanValue(
+        row["server_encrypted_identifier"],
+      );
 
-      const hasUsefulData = Boolean(nome || cognome || email || telefono || dataNascita || sourceId);
+      const hasUsefulData = Boolean(
+        nome || cognome || email || telefono || dataNascita || sourceId,
+      );
+
       if (!hasUsefulData) {
         result.patientsSkipped += 1;
-        importDevLog(`[Doctorlib] Paziente riga ${docRowNum} saltato: nessun dato utile.`);
+        importDevLog(
+          `[Doctorlib] Paziente riga ${docRowNum} saltato: nessun dato utile.`,
+        );
         continue;
       }
 
@@ -537,7 +669,10 @@ export class CsvImportService {
       const codiceFiscale = extractedCf ? extractedCf.toUpperCase() : undefined;
 
       const identityKey = composeIdentityKey(nome, cognome, dataNascita || "");
-      const fullAddress = [indirizzo, [cap, citta].filter(Boolean).join(" ")].filter(Boolean).join(", ").trim();
+      const fullAddress = [indirizzo, [cap, citta].filter(Boolean).join(" ")]
+        .filter(Boolean)
+        .join(", ")
+        .trim();
       const normalizedEmail = normalizeEmail(email);
 
       let existing =
@@ -545,6 +680,15 @@ export class CsvImportService {
         (identityKey !== "::" ? byIdentity.get(identityKey) : undefined) ||
         (normalizedEmail ? byEmail.get(normalizedEmail) : undefined) ||
         (telefono ? byPhone.get(telefono) : undefined);
+
+      if (
+        existing?.cognome != cognome ||
+        (existing.nome != nome && existing.dataNascita != dataNascita) ||
+        existing.email != email ||
+        existing.telefono != telefono
+      ) {
+        existing = undefined;
+      }
 
       if (existing) {
         const sameIdentity =
@@ -561,7 +705,9 @@ export class CsvImportService {
           Boolean(existing.telefono) &&
           normalizePhone(existing.telefono || "") === telefono;
 
-        const existingCf = existing.codiceFiscale ? existing.codiceFiscale.toUpperCase() : '';
+        const existingCf = existing.codiceFiscale
+          ? existing.codiceFiscale.toUpperCase()
+          : "";
         const shouldReplaceCf =
           Boolean(codiceFiscale) &&
           existingCf !== codiceFiscale &&
@@ -572,28 +718,48 @@ export class CsvImportService {
           updatePayload.codiceFiscale = codiceFiscale;
           updatePayload.codiceFiscaleGenerato = false;
         }
-        if (codiceFiscale && existingCf === codiceFiscale && existing.codiceFiscaleGenerato) {
+        if (
+          codiceFiscale &&
+          existingCf === codiceFiscale &&
+          existing.codiceFiscaleGenerato
+        ) {
           updatePayload.codiceFiscaleGenerato = false;
         }
-        if ((!existing.nome || existing.nome === "Sconosciuto") && nome) updatePayload.nome = nome;
-        if ((!existing.cognome || existing.cognome === "Sconosciuto") && cognome) updatePayload.cognome = cognome;
-        if (!existing.dataNascita && dataNascita) updatePayload.dataNascita = dataNascita;
-        if (!existing.luogoNascita && luogoNascita) updatePayload.luogoNascita = luogoNascita;
-        if (!existing.email && normalizedEmail) updatePayload.email = normalizedEmail;
+        if ((!existing.nome || existing.nome === "Sconosciuto") && nome)
+          updatePayload.nome = nome;
+        if (
+          (!existing.cognome || existing.cognome === "Sconosciuto") &&
+          cognome
+        )
+          updatePayload.cognome = cognome;
+        if (!existing.dataNascita && dataNascita)
+          updatePayload.dataNascita = dataNascita;
+        if (!existing.luogoNascita && luogoNascita)
+          updatePayload.luogoNascita = luogoNascita;
+        if (!existing.email && normalizedEmail)
+          updatePayload.email = normalizedEmail;
         if (!existing.telefono && telefono) updatePayload.telefono = telefono;
-        if (!existing.indirizzo && fullAddress) updatePayload.indirizzo = fullAddress;
+        if (!existing.indirizzo && fullAddress)
+          updatePayload.indirizzo = fullAddress;
 
         if (Object.keys(updatePayload).length > 0) {
-          const updated = await PatientService.updatePatient(existing.id, updatePayload);
+          const updated = await PatientService.updatePatient(
+            existing.id,
+            updatePayload,
+          );
           existing = updated;
           result.patientsUpdated += 1;
         } else {
           result.patientsSkipped += 1;
-          importDevLog(`[Doctorlib] Paziente riga ${docRowNum} saltato: già presente.`);
+          importDevLog(
+            `[Doctorlib] Paziente riga ${docRowNum} saltato: già presente.`,
+          );
         }
       } else {
         const created = await PatientService.addPatient({
-          ...(codiceFiscale ? { codiceFiscale, codiceFiscaleGenerato: false } : {}),
+          ...(codiceFiscale
+            ? { codiceFiscale, codiceFiscaleGenerato: false }
+            : {}),
           nome: nome || "Sconosciuto",
           cognome: cognome || "Sconosciuto",
           dataNascita: dataNascita || "",
@@ -608,10 +774,20 @@ export class CsvImportService {
       }
 
       if (existing) {
-        if (existing.codiceFiscale) byCf.set(existing.codiceFiscale.toUpperCase(), existing);
-        byIdentity.set(composeIdentityKey(existing.nome, existing.cognome, existing.dataNascita || ""), existing);
-        if (existing.email) byEmail.set(normalizeEmail(existing.email), existing);
-        if (existing.telefono) byPhone.set(normalizePhone(existing.telefono), existing);
+        if (existing.codiceFiscale)
+          byCf.set(existing.codiceFiscale.toUpperCase(), existing);
+        byIdentity.set(
+          composeIdentityKey(
+            existing.nome,
+            existing.cognome,
+            existing.dataNascita || "",
+          ),
+          existing,
+        );
+        if (existing.email)
+          byEmail.set(normalizeEmail(existing.email), existing);
+        if (existing.telefono)
+          byPhone.set(normalizePhone(existing.telefono), existing);
       }
     }
 
