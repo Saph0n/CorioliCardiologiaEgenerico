@@ -49,14 +49,14 @@ const REGOLE: Record<string, RegolaUnita> = {
   "ecg.qt": { unita: "secondi", sotto: 2, converti: (v) => v * 1000, decimali: 0 },
   // Eco: misure in mm. In cm i diametri stanno sotto 10, gli spessori sotto 3,
   // il TAPSE sotto 5; in mm nessuna di queste misure scende cosi' in basso.
-  "eco.ddvs": { unita: "cm", sotto: 10, converti: (v) => v * 10, decimali: 0 },
-  "eco.dsvs": { unita: "cm", sotto: 10, converti: (v) => v * 10, decimali: 0 },
-  "eco.siv": { unita: "cm", sotto: 3, converti: (v) => v * 10, decimali: 0 },
-  "eco.pp": { unita: "cm", sotto: 3, converti: (v) => v * 10, decimali: 0 },
-  "eco.as": { unita: "cm", sotto: 10, converti: (v) => v * 10, decimali: 0 },
-  "eco.rad": { unita: "cm", sotto: 10, converti: (v) => v * 10, decimali: 0 },
-  "eco.aoasc": { unita: "cm", sotto: 10, converti: (v) => v * 10, decimali: 0 },
-  "eco.tapse": { unita: "cm", sotto: 5, converti: (v) => v * 10, decimali: 0 },
+  "eco.ddvs": { unita: "cm", sotto: 10, converti: (v) => v * 10, decimali: 1 },
+  "eco.dsvs": { unita: "cm", sotto: 10, converti: (v) => v * 10, decimali: 1 },
+  "eco.siv": { unita: "cm", sotto: 3, converti: (v) => v * 10, decimali: 1 },
+  "eco.pp": { unita: "cm", sotto: 3, converti: (v) => v * 10, decimali: 1 },
+  "eco.as": { unita: "cm", sotto: 10, converti: (v) => v * 10, decimali: 1 },
+  "eco.rad": { unita: "cm", sotto: 10, converti: (v) => v * 10, decimali: 1 },
+  "eco.aoasc": { unita: "cm", sotto: 10, converti: (v) => v * 10, decimali: 1 },
+  "eco.tapse": { unita: "cm", sotto: 5, converti: (v) => v * 10, decimali: 1 },
 };
 
 export type SuggerimentoUnita = {

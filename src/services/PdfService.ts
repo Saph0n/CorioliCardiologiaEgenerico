@@ -2519,7 +2519,8 @@ export class PdfService {
     eco: NonNullable<Visit["visita"]>["ecocardiogramma"],
   ): number {
     if (!eco) return y;
-    const mm = (n: number | undefined) => (n != null ? `${n} mm` : "");
+    const mm = (n: number | undefined) =>
+      n != null ? `${n.toFixed(1).replace(".", ",")} mm` : "";
     // Sedici misure, quattro righe da quattro: e' il tetto del cardiologo, che
     // vuole la tabella da leggere a colpo d'occhio. Il resto, E/e' compreso,
     // lo descrive nel referto testuale: una misura nuova ne sostituisce una.

@@ -1,0 +1,9 @@
+id;import_identifier;gender;last_name;maiden_name;first_name;birthdate;email;phone_number;secondary_phone_number;address;zipcode;city;insurance_type;crucial_info;referrer;occupation;regular_doctor_name;regular_doctor_city;notes;no_notifications_for_doctor_appointment;server_encrypted_identifier
+9000000001;;Sig.;Provetti;;Mario;1958-03-12;mario.provetti@example.com;390000000001;;Via di Prova 1;70100;Bari;;;;Pensionato;;;;;
+9000000002;;Sig.ra;Provetti;Esempi;Anna;1961-07-04;mario.provetti@example.com;390000000001;;Via di Prova 1;70100;Bari;;;;;;;;;
+9000000003;;Sig.;Provetti;;Luca;1990-11-23;;390000000001;;Via di Prova 1;70100;Bari;;;;;;;;;
+9000000004;;Sig.ra/Sig.;Fittizi;;Andrea;;;390000000004;;;;;;;;;;;;;
+9000000005;;Sig.ra;Inventati;;Chiara;1975-01-30;chiara.inventati@example.com;;390000000005;"Corso dei Test 5; scala B";70121;Bari;;;;Insegnante;;;;;
+9000000006;;Sig.;D'Esempio;;Niccolò;1944-09-09;;390000000006;;;;;;;;;;;"Allergia riferita; controllo annuale";;
+9000000007;;Sig.;Campioni;;Paolo;1982-05-17;paolo.campioni@example.com;390000000007;;Via Modello 7;70010;Valenzano;;;;;;;;;
+9000000007;;Sig.;Campioni;;Paolo;1982-05-17;paolo.campioni@example.com;390000000007;;Via Modello 7;70010;Valenzano;;;;;;;;;

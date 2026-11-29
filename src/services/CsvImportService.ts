@@ -93,8 +93,11 @@ function parseDateTimeForVisit(value: string): string {
  */
 function parseGender(value: string): "M" | "F" | undefined {
   const normalized = safeLower(cleanValue(value));
-  if (normalized.startsWith("m") || normalized.startsWith("male")) return "M";
-  if (normalized.startsWith("f") || normalized.startsWith("female")) return "F";
+  // Doctorlib scrive il titolo: "Sig.", "Sig.ra", o "Sig.ra/Sig." se non lo sa.
+  if (normalized.includes("/")) return undefined;
+  if (normalized.startsWith("sig")) return /ra|na/.test(normalized) ? "F" : "M";
+  if (normalized.startsWith("m")) return "M";
+  if (normalized.startsWith("f")) return "F";
   return undefined;
 }
 
@@ -177,8 +180,13 @@ function mapStatusToConclusion(status: string): string {
   return `Stato agenda: ${status}`;
 }
 
-function parseCsvSemicolon(content: string): CsvRow[] {
+function parseCsv(content: string): CsvRow[] {
   const text = content.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  // Numbers ed Excel, risalvando il file, possono usare virgola o tab al posto del ";".
+  const header = text.split("\n", 1)[0];
+  const delimiter = [";", ",", "\t"].reduce((a, b) =>
+    header.split(b).length > header.split(a).length ? b : a
+  );
   const rows: string[][] = [];
   let currentRow: string[] = [];
   let currentField = "";
@@ -205,7 +213,7 @@ function parseCsvSemicolon(content: string): CsvRow[] {
       continue;
     }
 
-    if (char === ";") {
+    if (char === delimiter) {
       currentRow.push(currentField);
       currentField = "";
       continue;
@@ -310,8 +318,8 @@ export class CsvImportService {
       ),
     );
 
-    const patientRows = parseCsvSemicolon(patientsText);
-    const appointmentRows = parseCsvSemicolon(appointmentsText);
+    const patientRows = parseCsv(patientsText);
+    const appointmentRows = parseCsv(appointmentsText);
 
     const totalPatients = patientRows.length;
     const sourceIdToInternalPatientId = new Map<string, string>();
@@ -595,7 +603,12 @@ export class CsvImportService {
       PatientService.getAllPatients(),
     ]);
 
-    const rows = parseCsvSemicolon(csvText);
+    const rows = parseCsv(csvText);
+    if (!rows.some((r) => "last_name" in r || "last name" in r || "surname" in r)) {
+      throw new Error(
+        "Il file non è un CSV di pazienti Doctorlib. Se è stato salvato con Numbers o Excel, esportalo di nuovo in formato CSV."
+      );
+    }
     const totalRows = rows.length;
     if (onProgress)
       onProgress({
@@ -668,27 +681,32 @@ export class CsvImportService {
       const extractedCf = extractCodiceFiscale(notes, encryptedIdentifier);
       const codiceFiscale = extractedCf ? extractedCf.toUpperCase() : undefined;
 
-      const identityKey = composeIdentityKey(nome, cognome, dataNascita || "");
+      // Senza nome o cognome il paziente si salva "Sconosciuto": va confrontato così,
+      // se no reimportando lo stesso file nascerebbe un doppione.
+      const nomeSalvato = nome || "Sconosciuto";
+      const cognomeSalvato = cognome || "Sconosciuto";
+      const identityKey = composeIdentityKey(nomeSalvato, cognomeSalvato, dataNascita || "");
       const fullAddress = [indirizzo, [cap, citta].filter(Boolean).join(" ")]
         .filter(Boolean)
         .join(", ")
         .trim();
       const normalizedEmail = normalizeEmail(email);
 
+      // Email e telefono si condividono in famiglia: valgono solo se coincidono
+      // anche nome e cognome e le date di nascita non si contraddicono.
+      const stessaPersona = (p: (typeof existingPatients)[number] | undefined) =>
+        p &&
+        safeLower(p.nome) === safeLower(nomeSalvato) &&
+        safeLower(p.cognome) === safeLower(cognomeSalvato) &&
+        (!p.dataNascita || !dataNascita || p.dataNascita === dataNascita)
+          ? p
+          : undefined;
+
       let existing =
         (codiceFiscale ? byCf.get(codiceFiscale) : undefined) ||
         (identityKey !== "::" ? byIdentity.get(identityKey) : undefined) ||
-        (normalizedEmail ? byEmail.get(normalizedEmail) : undefined) ||
-        (telefono ? byPhone.get(telefono) : undefined);
-
-      if (
-        existing?.cognome != cognome ||
-        (existing.nome != nome && existing.dataNascita != dataNascita) ||
-        existing.email != email ||
-        existing.telefono != telefono
-      ) {
-        existing = undefined;
-      }
+        stessaPersona(normalizedEmail ? byEmail.get(normalizedEmail) : undefined) ||
+        stessaPersona(telefono ? byPhone.get(telefono) : undefined);
 
       if (existing) {
         const sameIdentity =
@@ -725,19 +743,14 @@ export class CsvImportService {
         ) {
           updatePayload.codiceFiscaleGenerato = false;
         }
-        if ((!existing.nome || existing.nome === "Sconosciuto") && nome)
-          updatePayload.nome = nome;
-        if (
-          (!existing.cognome || existing.cognome === "Sconosciuto") &&
-          cognome
-        )
-          updatePayload.cognome = cognome;
-        if (!existing.dataNascita && dataNascita)
-          updatePayload.dataNascita = dataNascita;
-        if (!existing.luogoNascita && luogoNascita)
-          updatePayload.luogoNascita = luogoNascita;
-        if (!existing.email && normalizedEmail)
-          updatePayload.email = normalizedEmail;
+
+        if ((!existing.nome || existing.nome === "Sconosciuto") && nome) updatePayload.nome = nome;
+        if ((!existing.cognome || existing.cognome === "Sconosciuto") && cognome) updatePayload.cognome = cognome;
+        if (!existing.dataNascita && dataNascita) updatePayload.dataNascita = dataNascita;
+        if (!existing.sesso && sesso) updatePayload.sesso = sesso;
+        if (!existing.luogoNascita && luogoNascita) updatePayload.luogoNascita = luogoNascita;
+        if (!existing.email && normalizedEmail) updatePayload.email = normalizedEmail;
+
         if (!existing.telefono && telefono) updatePayload.telefono = telefono;
         if (!existing.indirizzo && fullAddress)
           updatePayload.indirizzo = fullAddress;

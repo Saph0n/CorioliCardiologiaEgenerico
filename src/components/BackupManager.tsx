@@ -434,7 +434,7 @@ const BackupManager: React.FC = () => {
       console.error("Errore durante import Doctorlib:", error);
       setCsvImportProgress(null);
       setMessage({
-        text: "Errore durante l'import Doctorlib. Verifica che il CSV sia valido.",
+        text: error instanceof Error ? error.message : "Errore durante l'import Doctorlib. Verifica che il CSV sia valido.",
         type: "error",
       });
     } finally {
@@ -891,7 +891,6 @@ const BackupManager: React.FC = () => {
                             <input
                               ref={patientsCsvInputRef}
                               type="file"
-                              accept=".csv,text/csv"
                               onChange={handleSelectPatientsCsv}
                               className="hidden"
                               disabled={isLoading}
@@ -899,7 +898,6 @@ const BackupManager: React.FC = () => {
                             <input
                               ref={appointmentsCsvInputRef}
                               type="file"
-                              accept=".csv,text/csv"
                               onChange={handleSelectAppointmentsCsv}
                               className="hidden"
                               disabled={isLoading}
@@ -963,7 +961,6 @@ const BackupManager: React.FC = () => {
                           <input
                             ref={doctorlibCsvInputRef}
                             type="file"
-                            accept=".csv,text/csv"
                             onChange={handleSelectDoctorlibCsv}
                             className="hidden"
                             disabled={isLoading}

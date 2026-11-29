@@ -3359,7 +3359,7 @@ export default function AddVisit() {
                     <MisuraInput
                       label="DTD VS"
                       unit="mm"
-                      decimals={false}
+                      unaCifra
                       value={visitaData.ecocardiogramma.ddvs}
                       onValueChange={(v) =>
                         handleBloccoChange("ecocardiogramma", "ddvs", v)
@@ -3371,7 +3371,7 @@ export default function AddVisit() {
                     <MisuraInput
                       label="DTS VS"
                       unit="mm"
-                      decimals={false}
+                      unaCifra
                       value={visitaData.ecocardiogramma.dsvs}
                       onValueChange={(v) =>
                         handleBloccoChange("ecocardiogramma", "dsvs", v)
@@ -3383,7 +3383,7 @@ export default function AddVisit() {
                     <MisuraInput
                       label="SIV"
                       unit="mm"
-                      decimals={false}
+                      unaCifra
                       value={visitaData.ecocardiogramma.siv}
                       onValueChange={(v) =>
                         handleBloccoChange("ecocardiogramma", "siv", v)
@@ -3395,7 +3395,7 @@ export default function AddVisit() {
                     <MisuraInput
                       label="Parete post."
                       unit="mm"
-                      decimals={false}
+                      unaCifra
                       value={visitaData.ecocardiogramma.pp}
                       onValueChange={(v) =>
                         handleBloccoChange("ecocardiogramma", "pp", v)
@@ -3419,7 +3419,7 @@ export default function AddVisit() {
                     <MisuraInput
                       label="Atrio sx"
                       unit="mm"
-                      decimals={false}
+                      unaCifra
                       value={visitaData.ecocardiogramma.atrioSinistro}
                       onValueChange={(v) =>
                         handleBloccoChange("ecocardiogramma", "atrioSinistro", v)
@@ -3514,7 +3514,7 @@ export default function AddVisit() {
                     <MisuraInput
                       label="Radice aortica"
                       unit="mm"
-                      decimals={false}
+                      unaCifra
                       value={visitaData.ecocardiogramma.radiceAortica}
                       onValueChange={(v) =>
                         handleBloccoChange("ecocardiogramma", "radiceAortica", v)
@@ -3526,7 +3526,7 @@ export default function AddVisit() {
                     <MisuraInput
                       label="Aorta asc."
                       unit="mm"
-                      decimals={false}
+                      unaCifra
                       value={visitaData.ecocardiogramma.aortaAscendente}
                       onValueChange={(v) =>
                         handleBloccoChange("ecocardiogramma", "aortaAscendente", v)
@@ -3538,7 +3538,7 @@ export default function AddVisit() {
                     <MisuraInput
                       label="TAPSE"
                       unit="mm"
-                      decimals={false}
+                      unaCifra
                       value={visitaData.ecocardiogramma.tapse}
                       onValueChange={(v) =>
                         handleBloccoChange("ecocardiogramma", "tapse", v)

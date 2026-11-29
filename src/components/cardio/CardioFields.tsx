@@ -223,6 +223,7 @@ export function MisuraInput({
   unit,
   placeholder,
   decimals = true,
+  unaCifra = false,
   draft,
   onDraftChange,
   precedente,
@@ -239,6 +240,8 @@ export function MisuraInput({
   unit?: string;
   placeholder?: string;
   decimals?: boolean;
+  /** Una cifra decimale, mostrata sempre: 11 si legge "11,0". */
+  unaCifra?: boolean;
   draft: string | null;
   onDraftChange: (draft: string | null) => void;
   precedente?: ValorePrecedente;
@@ -253,8 +256,11 @@ export function MisuraInput({
   unitaSospetta?: SuggerimentoUnita | null;
   onUsaConversione?: (valore: number) => void;
 }) {
-  const pattern = decimals ? /^\d*[.,]?\d*$/ : /^\d*$/;
-  const shown = draft ?? (value == null ? "" : String(value).replace(".", ","));
+  const pattern = unaCifra
+    ? /^\d*([.,]\d?)?$/
+    : decimals ? /^\d*[.,]?\d*$/ : /^\d*$/;
+  const shown =
+    draft ?? (value == null ? "" : (unaCifra ? value.toFixed(1) : String(value)).replace(".", ","));
   const livello = segnale?.livello ?? "nella-norma";
 
   const commit = (raw: string) => onValueChange(numeroDaBozza(raw));
