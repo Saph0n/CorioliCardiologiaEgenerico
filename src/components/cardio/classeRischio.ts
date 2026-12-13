@@ -70,7 +70,5 @@ export const COLORI_CLASSE: Record<VoceRischio["categoria"], ColoriClasse> = {
 
 /** La classe in due parole, senza il "Rischio " davanti. */
 export function classeBreve(categoria: VoceRischio["categoria"]): string {
-  return CATEGORIA_RISCHIO_LABELS[categoria]
-    .replace("Rischio ", "")
-    .replace("Molto alto con evento ricorrente entro 2 anni", "molto alto, recidiva");
+  return CATEGORIA_RISCHIO_LABELS[categoria].replace("Rischio ", "");
 }

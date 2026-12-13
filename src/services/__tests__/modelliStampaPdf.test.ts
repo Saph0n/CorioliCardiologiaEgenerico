@@ -436,7 +436,8 @@ describe("inquadramento clinico in riquadri", () => {
     // La classe nella pillola, i testi del cardiologo dentro i riquadri.
     expect(testi()).toContain("Rischio molto alto");
     expect(testi().join(" ")).toContain("Si mantiene la sorveglianza clinica.");
-    expect(testi().join(" ")).toContain("nonostante la terapia in atto.");
+    // La sintesi e' in grassetto, che si scrive parola per parola.
+    expect(testi().join(" ").replace(/\s+/g, " ")).toContain("nonostante la terapia in atto.");
   });
 
   it("spento, i moduli tornano uno sotto l'altro", async () => {

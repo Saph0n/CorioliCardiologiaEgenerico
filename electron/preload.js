@@ -32,6 +32,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   getAppVersion: () => ipcRenderer.invoke('app:version'),
 
+  // Versione nuova su Mac (electron/aggiornamentiMac.js)
+  aggiornamentoCerca: () => ipcRenderer.invoke('aggiornamento:cerca'),
+  aggiornamentoInstalla: () => ipcRenderer.invoke('aggiornamento:installa'),
+
   // Pulsanti riduci/ingrandisci/chiudi della barra del titolo (`BarraFinestra`).
   // Solo su Windows: altrove la barra del titolo e' quella di sistema.
   finestra:

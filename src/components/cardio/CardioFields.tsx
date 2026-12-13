@@ -23,7 +23,7 @@ import {
   type ValorePrecedente,
 } from "../../utils/confrontoMisure";
 import { PannelloAndamento, Sparkline } from "./GraficoAndamento";
-import { numeroDaBozza } from "../../utils/bozzeMisure";
+import { numeroDaBozza, testoMisura } from "../../utils/bozzeMisure";
 import type { SuggerimentoUnita } from "../../utils/unitaEsami";
 
 /** Data di oggi in `aaaa-mm-gg`, ripiego quando la visita non passa la sua. */
@@ -224,6 +224,7 @@ export function MisuraInput({
   placeholder,
   decimals = true,
   unaCifra = false,
+  negativi = false,
   draft,
   onDraftChange,
   precedente,
@@ -242,6 +243,8 @@ export function MisuraInput({
   decimals?: boolean;
   /** Una cifra decimale, mostrata sempre: 11 si legge "11,0". */
   unaCifra?: boolean;
+  /** Ammette il segno meno davanti al numero (l'asse QRS, per esempio -30°). */
+  negativi?: boolean;
   draft: string | null;
   onDraftChange: (draft: string | null) => void;
   precedente?: ValorePrecedente;
@@ -256,9 +259,6 @@ export function MisuraInput({
   unitaSospetta?: SuggerimentoUnita | null;
   onUsaConversione?: (valore: number) => void;
 }) {
-  const pattern = unaCifra
-    ? /^\d*([.,]\d?)?$/
-    : decimals ? /^\d*[.,]?\d*$/ : /^\d*$/;
   const shown =
     draft ?? (value == null ? "" : (unaCifra ? value.toFixed(1) : String(value)).replace(".", ","));
   const livello = segnale?.livello ?? "nella-norma";
@@ -320,8 +320,8 @@ export function MisuraInput({
         onDraftChange(null);
       }}
       onValueChange={(v) => {
-        if (v !== "" && !pattern.test(v)) return;
-        onDraftChange(v);
+        const testo = testoMisura(v, { interi: !decimals, unaCifra, negativi });
+        if (testo !== null) onDraftChange(testo);
       }}
     />
   );
@@ -488,7 +488,6 @@ export function CampoEsame({
   onUsaConversione?: (valore: number) => void;
 }) {
   const id = useId();
-  const pattern = decimals ? /^\d*[.,]?\d*$/ : /^\d*$/;
   const shown = draft ?? (value == null ? "" : String(value).replace(".", ","));
   const livello = segnale?.livello ?? "nella-norma";
 
@@ -523,8 +522,8 @@ export function CampoEsame({
           onDraftChange(null);
         }}
         onValueChange={(v) => {
-          if (v !== "" && !pattern.test(v)) return;
-          onDraftChange(v);
+          const testo = testoMisura(v, { interi: !decimals });
+          if (testo !== null) onDraftChange(testo);
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") {

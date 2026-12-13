@@ -132,7 +132,7 @@ describe("archivio di prova", () => {
 
   it("conta per la telemetria solo l'archivio vero", async () => {
     apriArchivioDiProva(creaArchivioDiProva(OGGI));
-    expect(await conteggiArchivioReale()).toEqual({ pazienti: 1, visite: 0 });
+    expect(await conteggiArchivioReale()).toEqual({ pazienti: 1, visite: 0, ricette: 0 });
   });
 });
 

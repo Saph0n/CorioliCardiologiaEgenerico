@@ -118,6 +118,31 @@ describe("pazienti da tenere d'occhio", () => {
     expect(voci[0].dataLdl).toBe("2026-03-01");
   });
 
+  it("fra due visite dello stesso giorno guarda l'ultima", () => {
+    const [voce] = pazientiDaTenereDOcchio([
+      visita("a", "2026-09-01", { categoriaRischioCv: "alto", laboratorio: { ldlMisurato: 70 } }),
+      {
+        ...visita("a", "2026-09-01", {
+          categoriaRischioCv: "molto-alto",
+          laboratorio: { ldlMisurato: 60 },
+        }),
+        createdAt: "2026-09-01T15:00:00.000Z",
+      },
+    ]);
+    expect(voce).toMatchObject({ categoria: "molto-alto", ldl: 60 });
+  });
+
+  it("non dice a obiettivo chi ha un LDL rimasto in mmol/L", () => {
+    const [voce] = pazientiDaTenereDOcchio([
+      visita("a", "2026-09-01", {
+        categoriaRischioCv: "alto",
+        laboratorio: { ldlMisurato: 1.8 },
+      }),
+    ]);
+    expect(voce.ldl).toBeUndefined();
+    expect(voce.aTarget).toBe(false);
+  });
+
   it("stima l'LDL con Friedewald quando non e' dosato", () => {
     const voci = pazientiDaTenereDOcchio([
       visita("p1", "2026-09-01", {
@@ -164,6 +189,11 @@ describe("segmentiLdl", () => {
     // 56 contro 55: arrotondando sarebbero zero segmenti, e il disegno
     // direbbe "a obiettivo" accanto a un +1.
     expect(segmentiLdl({ ldl: 56, obiettivo: 55, scostamento: 1 })).toEqual({
+      entro: 10,
+      oltre: 1,
+    });
+    // Sulla soglia e' fuori obiettivo ("< 55"), e il disegno lo deve dire.
+    expect(segmentiLdl({ ldl: 55, obiettivo: 55, scostamento: 0 })).toEqual({
       entro: 10,
       oltre: 1,
     });

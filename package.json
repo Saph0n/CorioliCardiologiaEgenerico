@@ -19,6 +19,7 @@
     "dist:appx": "npm run build && electron-builder --win appx --publish=never",
     "icons:appx": "python scripts/gen-appx-icons.py",
     "icons:appx:check": "python -c \"from pathlib import Path; d=Path('build/appx'); [print(f.name) for f in sorted(d.iterdir())]\"",
+    "dist:mac": "vitest run electron/__tests__/aggiornamentiMac.test.js && npm run build && electron-builder --mac --publish=never && node -p \"require('./package.json').version\" > dist-electron/versione.txt",
     "dist:all": "npm run build && electron-builder --mac --win appx --publish=never",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -109,9 +110,16 @@
     },
     "mac": {
       "target": [
-        "dmg",
-        "zip"
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
       ],
+      "identity": "-",
+      "artifactName": "CorioliCardiologia-${version}-${arch}.${ext}",
       "icon": "build/icon-mac.png"
     },
     "linux": {

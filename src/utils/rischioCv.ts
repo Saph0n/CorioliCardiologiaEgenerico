@@ -15,7 +15,9 @@
  *  classe che hai indicato le linee guida pongono questo obiettivo", mai cosa
  *  prescrivere per raggiungerlo.
  *
- *  Fonte: ESC/EAS 2019 sulle dislipidemie, confermate dall'aggiornamento 2025.
+ *  Fonte: ESC/EAS 2019 sulle dislipidemie. L'aggiornamento 2025 conferma gli
+ *  obiettivi e chiama "rischio estremo" l'ultima classe, con criteri piu'
+ *  larghi (Figura 1).
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
@@ -42,8 +44,13 @@ export const CATEGORIA_RISCHIO_LABELS: Record<CategoriaRischioCv, string> = {
   moderato: "Rischio moderato",
   alto: "Rischio alto",
   "molto-alto": "Rischio molto alto",
-  "molto-alto-ricorrente": "Molto alto con evento ricorrente entro 2 anni",
+  // Nel 2019 "secondo evento entro 2 anni"; la chiave resta per le visite salvate.
+  "molto-alto-ricorrente": "Rischio estremo",
 };
+
+/** Chi e' a rischio estremo secondo l'aggiornamento ESC/EAS 2025 (Figura 1). */
+export const CRITERI_RISCHIO_ESTREMO =
+  "Eventi vascolari ricorrenti in terapia a base di statina alla massima dose tollerata, o arteriopatia polivascolare (es. coronarica e periferica)";
 
 /**
  * Fattori di rischio cardiovascolare dichiarati dal medico nella visita.
@@ -113,16 +120,12 @@ export interface EsitoTarget {
   target: number;
   /** `true` se il valore misurato e' entro l'obiettivo. */
   aTarget: boolean;
-  /** Quanto manca (positivo) o quanto avanza (negativo), in mg/dL. */
+  /** Distanza dall'obiettivo del valore letto in mg/dL interi: negativa se a obiettivo, 0 sulla soglia. */
   scostamento: number;
   /** Frase pronta per l'interfaccia. */
   testo: string;
   /** L'obiettivo e' dato dalle linee guida come opzione da considerare. */
   opzionale: boolean;
-}
-
-function formatta(n: number): string {
-  return Math.round(n).toString();
 }
 
 /**
@@ -140,8 +143,10 @@ export function confrontaConTarget(
   const target = tabella[categoria];
   if (!target) return null;
 
-  const scostamento = valore - target.mgdl;
-  const aTarget = scostamento <= 0;
+  // Il "<" delle linee guida, sul valore come si legge e si stampa (mg/dL
+  // interi): 70 non e' sotto 70, e nemmeno un 69,6 che si legge 70.
+  const scostamento = Math.round(valore) - target.mgdl;
+  const aTarget = scostamento < 0;
   return {
     target: target.mgdl,
     aTarget,
@@ -149,7 +154,9 @@ export function confrontaConTarget(
     opzionale: Boolean(target.opzionale),
     testo: aTarget
       ? `A obiettivo (< ${target.mgdl} mg/dL)`
-      : `${formatta(scostamento)} mg/dL sopra l'obiettivo di ${target.mgdl} mg/dL`,
+      : scostamento === 0
+        ? `Sulla soglia: l'obiettivo è < ${target.mgdl} mg/dL`
+        : `${scostamento} mg/dL sopra l'obiettivo di ${target.mgdl} mg/dL`,
   };
 }
 

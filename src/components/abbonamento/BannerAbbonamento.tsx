@@ -26,7 +26,7 @@ function tonoFineProva(giorniRimasti: number): Tono {
 // Chiusa con la X: resta nascosta finché Corioli è aperto, alla riapertura torna.
 let provaChiusaInSessione = false;
 
-function Striscia({
+export function Striscia({
   tono,
   icona,
   children,

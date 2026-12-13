@@ -10,7 +10,7 @@ L’app **non** usa più `electron-updater` né release GitHub per Windows.
 
 ## macOS
 
-- Build: `electron-builder --mac` (dmg/zip), artifact manuali o workflow CI senza auto-update in-app.
+- Build fatta su un Mac con `npm run dist:mac` e caricata su download.corioli.it; l'app scarica la versione nuova e si aggiorna con un clic. Vedi `INSTALLAZIONE-MAC.md`.
 
 ## Utenti con vecchio installer (GitHub / setup)
 

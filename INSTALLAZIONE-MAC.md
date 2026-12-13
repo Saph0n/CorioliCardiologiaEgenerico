@@ -1,78 +1,56 @@
-# Installazione su Mac (Apple)
+# Corioli Cardiologia su Mac
 
-L'app **Corioli** può essere installata su un computer Mac come applicazione desktop.
+Serve **macOS 12 (Monterey)** o superiore.
 
-## Requisiti
+## Pubblicare una versione nuova
 
-- **macOS** 10.13 (High Sierra) o superiore
-- **Node.js** 18 o superiore ([scarica da nodejs.org](https://nodejs.org))
+1. Alza `version` in `package.json` (sempre tre numeri, es. `1.6.0`).
+2. Sul Mac, nella cartella del progetto (con il file `.env`):
 
-## Opzione A: Installare da un file .dmg già preparato
+   ```bash
+   npm install
+   npm run dist:mac
+   ```
 
-Se qualcuno ti ha già fornito un file **Corioli-x.x.x.dmg**:
+3. In `dist-electron` trovi i tre file da caricare in `cardiologia-mac` sul server:
+   - `CorioliCardiologia-1.6.0-arm64.dmg` (Mac con chip Apple)
+   - `CorioliCardiologia-1.6.0-x64.dmg` (Mac Intel)
+   - `versione.txt`, **per ultimo**: è quello che fa partire l'aggiornamento
 
-1. Apri il file `.dmg`.
-2. Trascina l’icona **Corioli** nella cartella **Applicazioni**.
-3. Apri **Applicazioni** e avvia **Corioli**.
+   Non cambiare i nomi. I `.dmg` delle versioni vecchie si possono cancellare.
+4. Controlla che `https://download.corioli.it/cardiologia-mac/versione.txt` mostri il numero nuovo.
 
-La prima volta macOS potrebbe chiedere di confermare che l’app proviene da uno sviluppatore non verificato: vai in **Preferenze di Sistema → Sicurezza e privacy** e clicca su **Apri comunque** per Corioli.
+Se esce una versione con un errore, se ne pubblica una corretta con un numero più alto.
 
----
+## Preparare il server (una volta sola)
 
-## Opzione B: Creare l’installer su un Mac (da sorgente)
+1. Su IONOS, nel DNS di `corioli.it`: record **A**, nome `download`, valore lo stesso
+   indirizzo IP del record di `app`.
+2. In Plesk, **Siti web e domini → Aggiungi sottodominio**: `download`, dominio `corioli.it`.
+3. Attiva il certificato SSL gratuito (Let's Encrypt) per `download.corioli.it`.
+4. In **File**, nella cartella del sottodominio, crea la cartella `cardiologia-mac`.
 
-Per generare il file `.dmg` (o l’app `.app`) **devi usare un Mac**: la build per macOS va fatta su macOS.
+L'indirizzo è scritto dentro le app installate: se cambia, quelle non si aggiornano più.
+Chi può scrivere in quella cartella può mandare un'app ai medici: tieni al sicuro
+l'accesso a Plesk.
 
-### 1. Clona o copia il progetto sul Mac
+## Installare la prima volta
 
-Assicurati di avere tutti i file del progetto (ad es. via Git o copia della cartella).
+1. Manda al medico il link del `.dmg` giusto, per esempio
+   `https://download.corioli.it/cardiologia-mac/CorioliCardiologia-1.6.0-arm64.dmg`.
+2. Il medico lo apre e trascina l'app in **Applicazioni**.
+3. La apre da lì. L'app non è firmata con un certificato Apple, quindi macOS la blocca:
+   **Impostazioni di Sistema → Privacy e sicurezza → Apri comunque**.
 
-### 2. Installa Node.js
+Le versioni fino alla 1.5.0 non sanno aggiornarsi: vanno sostituite così una volta.
+I dati stanno in `~/Library/Application Support/CorioliCardiologia`, non nell'app:
+sostituirla non li tocca.
 
-Se non l’hai già fatto, installa Node.js da [nodejs.org](https://nodejs.org) (versione LTS).
+## Come si aggiorna il medico
 
-### 3. Apri il terminale e vai nella cartella del progetto
+All'avvio l'app legge `versione.txt`. Se il numero è più alto del suo scarica la versione
+nuova e mostra un avviso in alto: il medico preme **Aggiorna**, Corioli si chiude, si
+sostituisce e si riapre da solo.
 
-```bash
-cd /percorso/dove/hai/Corioli
-```
-
-### 4. Installa le dipendenze
-
-```bash
-npm install
-```
-
-### 5. Crea l’applicazione per Mac
-
-```bash
-npm run dist
-```
-
-Questo comando:
-
-- compila il frontend (Vite);
-- crea il pacchetto per macOS con **electron-builder**.
-
-Alla fine troverai in **`dist-electron/`**:
-
-- **Corioli-x.x.x.dmg** — installer da aprire e trascinare in Applicazioni;
-- oppure la cartella **Corioli.app** — app pronta da copiare in Applicazioni.
-
-### 6. Installare l’app
-
-- Se hai il **.dmg**: aprilo e trascina **Corioli** in **Applicazioni**.
-- Se hai **Corioli.app**: trascinala nella cartella **Applicazioni**.
-
-Poi apri **Corioli** da **Applicazioni** (o da Spotlight).
-
----
-
-## Se non hai un Mac
-
-Per ottenere un file `.dmg` senza avere un Mac puoi:
-
-- usare un **Mac in cloud** (es. MacStadium, AWS EC2 Mac, ecc.) e lanciare `npm run dist` da lì;
-- oppure usare **GitHub Actions** (o altro CI) con un runner macOS per fare la build in automatico e scaricare l’artefatto `.dmg`.
-
-Se vuoi, posso proporti un esempio di workflow GitHub Actions per buildare automaticamente la versione Mac.
+Se macOS non lo permette, torna la versione di prima e l'avviso apre il `.dmg`: il
+medico chiude Corioli, trascina l'icona su **Applicazioni** e sceglie **Sostituisci**.

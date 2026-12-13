@@ -627,11 +627,35 @@ describe("referto di visita: rischio cardiovascolare", () => {
     expect(testo).not.toContain("OBIETTIVO LDL");
   });
 
+  it("stampa LDL e ApoB interi, come li confronta con l'obiettivo", async () => {
+    // 79,6 si legge 80, che non e' sotto 80: in grassetto e scritto 80.
+    const v = visita({
+      categoriaRischioCv: "alto",
+      laboratorio: { ldlMisurato: 69.6, apoB: 79.6 },
+    });
+    expect(await carattereDi(v, "70 mg/dL")).toContain("Bold");
+    expect(await carattereDi(v, "80 mg/dL")).toContain("Bold");
+  });
+
   it("conserva la sintesi del medico anche senza classe", async () => {
     const testo = await testoDelPdf(
       visita({ sintesiRischio: "Prevenzione secondaria." }),
     );
-    expect(testo).toContain("Prevenzione secondaria.");
+    // La sintesi e' in grassetto, che si scrive parola per parola.
+    expect(testo).toContain("(Prevenzione)");
+    expect(testo).toContain("(secondaria.)");
+  });
+
+  it("stampa la sintesi del medico tutta in grassetto", async () => {
+    // Chiesto dal cardiologo il 9 dicembre 2026. Vale anche per le righe dopo
+    // la prima e quando il medico aveva gia' messo in grassetto una parte.
+    const v = visita({
+      categoriaRischioCv: "alto",
+      sintesiRischio: "Prevenzione **primaria**.\n\nDa rivalutare.",
+    });
+    expect(await carattereDi(v, "Prevenzione")).toContain("Bold");
+    expect(await carattereDi(v, "rivalutare.")).toContain("Bold");
+    expect(await testoDelPdf(v)).not.toContain("**");
   });
 });
 
@@ -864,6 +888,22 @@ describe("referto di visita: azotemia", () => {
     );
     expect(testo).toContain("Azotemia");
     expect(testo).toContain("42 mg/dL");
+  });
+});
+
+describe("referto di visita: calcemia, piastrine e gamma-GT", () => {
+  const v = visita({ laboratorio: { calcemia: 12.5, piastrine: 250, gammaGt: 30 } });
+
+  it("li stampa con le loro unita'", async () => {
+    const testo = await testoDelPdf(v);
+    for (const atteso of ["Calcemia", "12,5 mg/dL", "Piastrine", "Gamma-GT", "30 U/L"]) {
+      expect(testo).toContain(atteso);
+    }
+  });
+
+  it("mette in grassetto solo i valori fuori riferimento", async () => {
+    expect(await carattereDi(v, "12,5 mg/dL")).toContain("Bold");
+    expect(await carattereDi(v, "30 U/L")).not.toContain("Bold");
   });
 });
 

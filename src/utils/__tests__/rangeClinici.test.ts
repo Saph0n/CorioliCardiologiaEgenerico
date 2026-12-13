@@ -281,6 +281,46 @@ describe("ferritina", () => {
   });
 });
 
+describe("calcemia, piastrine e gamma-GT", () => {
+  it("gradua la calcemia sui bordi di MSD e della Society for Endocrinology", () => {
+    // Norma 8,8-10,4 mg/dL, bordi compresi.
+    expect(valutaMisura("lab.calcemia", 8.8).livello).toBe("nella-norma");
+    expect(valutaMisura("lab.calcemia", 10.4).livello).toBe("nella-norma");
+    expect(valutaMisura("lab.calcemia", 10.5).livello).toBe("attenzione");
+    expect(valutaMisura("lab.calcemia", 8.7).livello).toBe("attenzione");
+    // 12-14 moderata, oltre 14 severa: entrambe da trattare.
+    expect(valutaMisura("lab.calcemia", 11.9).livello).toBe("attenzione");
+    expect(valutaMisura("lab.calcemia", 12).nota).toContain("moderata");
+    expect(valutaMisura("lab.calcemia", 14).nota).toContain("moderata");
+    expect(valutaMisura("lab.calcemia", 14.1).nota).toContain("severa");
+    // Sotto 1,9 mmol/L (7,6 mg/dL) l'ipocalcemia e' severa.
+    expect(valutaMisura("lab.calcemia", 7.6).livello).toBe("attenzione");
+    expect(valutaMisura("lab.calcemia", 7.5).livello).toBe("alterato");
+  });
+
+  it("gradua le piastrine con le fasce ARC-HBR", () => {
+    expect(valutaMisura("lab.piastrine", 150).livello).toBe("nella-norma");
+    expect(valutaMisura("lab.piastrine", 450).livello).toBe("nella-norma");
+    expect(valutaMisura("lab.piastrine", 149).livello).toBe("attenzione");
+    expect(valutaMisura("lab.piastrine", 100).livello).toBe("attenzione");
+    // Sotto 100: criterio maggiore di alto rischio emorragico.
+    expect(valutaMisura("lab.piastrine", 99).livello).toBe("alterato");
+    expect(valutaMisura("lab.piastrine", 99).nota).toContain("moderata");
+    expect(valutaMisura("lab.piastrine", 49).nota).toContain("severa");
+    expect(valutaMisura("lab.piastrine", 451).livello).toBe("attenzione");
+  });
+
+  it("ha i limiti IFCC della gamma-GT, distinti per sesso", () => {
+    expect(valutaMisura("lab.gammaGt", 40, "F").livello).toBe("nella-norma");
+    expect(valutaMisura("lab.gammaGt", 41, "F").livello).toBe("attenzione");
+    expect(valutaMisura("lab.gammaGt", 68, "M").livello).toBe("nella-norma");
+    expect(valutaMisura("lab.gammaGt", 69, "M").livello).toBe("attenzione");
+    // Senza sesso si segnala solo cio' che e' alto per entrambi.
+    expect(valutaMisura("lab.gammaGt", 50).livello).toBe("nella-norma");
+    expect(valutaMisura("lab.gammaGt", 69).livello).toBe("attenzione");
+  });
+});
+
 describe("rapporti lipidici", () => {
   // Tabella indicata dal cardiologo:
   //   CT/HDL   < 4    ottimale | 4-5    borderline | > 5    a rischio

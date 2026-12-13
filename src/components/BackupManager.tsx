@@ -50,6 +50,7 @@ import {
   DocumentService
 } from '../services/OfflineServices';
 import { CsvImportService, CsvImportProgress } from '../services/CsvImportService';
+import { senzaContare } from '../services/UsoService';
 import { CodiceFiscaleValue } from './CodiceFiscaleValue';
 import { ConfirmDangerModal } from './ConfirmDangerModal';
 import { AppModal } from "./AppModal";
@@ -371,11 +372,11 @@ const BackupManager: React.FC = () => {
     setCsvImportProgress({ phase: 'Avvio...', current: 0, total: 1 });
 
     try {
-      const importResult = await CsvImportService.importPatientsAndAppointments(
+      const importResult = await senzaContare(() => CsvImportService.importPatientsAndAppointments(
         patientsCsvFile,
         appointmentsCsvFile,
         (p) => setCsvImportProgress(p)
-      );
+      ));
 
       setPatientsCsvFile(null);
       setAppointmentsCsvFile(null);
@@ -418,10 +419,10 @@ const BackupManager: React.FC = () => {
     setCsvImportProgress({ phase: 'Avvio...', current: 0, total: 1 });
 
     try {
-      const importResult = await CsvImportService.importDoctorlibPatients(
+      const importResult = await senzaContare(() => CsvImportService.importDoctorlibPatients(
         doctorlibCsvFile,
         (p) => setCsvImportProgress(p)
-      );
+      ));
       setDoctorlibCsvFile(null);
       setCsvImportProgress(null);
       setMessage({

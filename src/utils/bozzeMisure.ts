@@ -10,6 +10,24 @@
  */
 
 /**
+ * Il testo che un campo di misura tiene mentre si scrive, `null` se il tasto va
+ * ignorato.
+ *
+ * Anche i campi in numeri interi tengono la virgola: prima la scartavano ma
+ * prendevano la cifra dopo, e un LDL di 69,6 diventava 696, una ferritina di
+ * 12,5 un 125 che sembra normale. Li' il punto seguito da tre cifre e' quello
+ * delle migliaia, come sul foglio del laboratorio: "245.000" e' 245000.
+ */
+export function testoMisura(
+  scritto: string,
+  { interi = false, unaCifra = false, negativi = false } = {},
+): string | null {
+  const testo = interi ? scritto.replace(/\.(?=\d{3}(\D|$))/g, "") : scritto;
+  const cifre = negativi ? testo.replace(/^-/, "") : testo;
+  return (unaCifra ? /^\d*([.,]\d?)?$/ : /^\d*[.,]?\d*$/).test(cifre) ? testo : null;
+}
+
+/**
  * Numero scritto in un campo di misura, con la virgola o con il punto.
  *
  * `undefined` quando il campo è vuoto o illeggibile: uno zero avrebbe il

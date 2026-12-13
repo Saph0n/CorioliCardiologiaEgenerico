@@ -551,7 +551,7 @@ export default function HelpAndFeedback() {
         {
           title: "Come installare l'aggiornamento?",
           content:
-            "Su Windows, gli aggiornamenti arrivano dal Microsoft Store (Libreria → aggiornamenti per Corioli Cardiologia, oppure in automatico). Prima di reinstallare o aggiornare, esegui sempre un backup da Impostazioni → Dati e backup.",
+            "Su Windows, gli aggiornamenti arrivano dal Microsoft Store (Libreria → aggiornamenti per Corioli Cardiologia, oppure in automatico). Su Mac, quando esce una versione nuova compare un avviso in alto: premi «Aggiorna» e Corioli si chiude, si aggiorna e si riapre da solo. Prima di reinstallare o aggiornare, esegui sempre un backup da Impostazioni → Dati e backup.",
         },
         {
           title: "PIN, profilo, biometria e recupero",

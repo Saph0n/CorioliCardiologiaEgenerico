@@ -13,6 +13,7 @@ import {
   checkBiometricAvailable,
   promptBiometric,
 } from "./biometricAuth.js";
+import { avviaSostituzione, preparaAggiornamento } from "./aggiornamentiMac.js";
 import path from "path";
 import fs from "fs";
 import { spawn } from "child_process";
@@ -468,6 +469,41 @@ ipcMain.handle("kv:clearAppDottori", async () => {
 });
 
 ipcMain.handle("app:version", () => app.getVersion());
+
+// Aggiornamenti su Mac (`AvvisoAggiornamento`)
+// <app>.app/Contents/MacOS/<eseguibile>
+const appInstallata = path.resolve(process.execPath, "../../..");
+let aggiornamento = null;
+ipcMain.handle("aggiornamento:cerca", async () => {
+  if (process.platform !== "darwin" || !app.isPackaged) return null;
+  // Una preparazione sola, anche se la pagina si ricarica mentre scarica.
+  aggiornamento ??= preparaAggiornamento({
+    attuale: app.getVersion(),
+    arch: process.arch,
+    app: appInstallata,
+    radice: path.join(app.getPath("userData"), "aggiornamento"),
+  });
+  try {
+    const pronto = await aggiornamento;
+    return pronto && { versione: pronto.versione, automatico: pronto.automatico };
+  } catch (e) {
+    console.error("Aggiornamento non riuscito:", e);
+    aggiornamento = null;
+    return null;
+  }
+});
+ipcMain.handle("aggiornamento:installa", async () => {
+  const pronto = await aggiornamento;
+  if (!pronto) return;
+  if (!pronto.automatico) {
+    await shell.openPath(pronto.dmg);
+    return;
+  }
+  app.once("will-quit", () => avviaSostituzione(process.pid, appInstallata, pronto.cartella));
+  // `destroy` e non `close`: delle modifiche non salvate ha gia' chiesto la
+  // pagina, e il suo `beforeunload` bloccherebbe la chiusura senza dirlo.
+  mainWindowRef?.destroy();
+});
 
 // Pulsanti riduci/ingrandisci/chiudi della barra del titolo (`BarraFinestra`)
 const finestraDi = (event) => BrowserWindow.fromWebContents(event.sender);

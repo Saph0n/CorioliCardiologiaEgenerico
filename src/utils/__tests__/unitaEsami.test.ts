@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { suggerisciUnita } from "../unitaEsami";
+import { esamiPerICalcoli, suggerisciUnita } from "../unitaEsami";
 
 describe("suggerisciUnita", () => {
   it("riconosce la creatinina scritta in µmol/L", () => {
@@ -23,6 +23,10 @@ describe("suggerisciUnita", () => {
     expect(suggerisciUnita("lab.tg", 1.7)?.valore).toBe(151);
     expect(suggerisciUnita("lab.apob", 0.92)?.valore).toBe(92);
     expect(suggerisciUnita("lab.hb", 135)?.testo).toBe("13,5");
+    expect(suggerisciUnita("lab.ca", 2.35)?.testo).toBe("9,4");
+    expect(suggerisciUnita("lab.ca", 9.4)).toBeNull();
+    expect(suggerisciUnita("lab.plt", 250000)?.valore).toBe(250);
+    expect(suggerisciUnita("lab.plt", 250)).toBeNull();
   });
 
   it("riconosce gli intervalli ECG in secondi e le misure dell'eco in cm", () => {
@@ -40,4 +44,21 @@ describe("suggerisciUnita", () => {
     expect(suggerisciUnita("lab.crea", undefined)).toBeNull();
     expect(suggerisciUnita("lab.crea", 0)).toBeNull();
   });
+});
+
+it("lascia fuori dai calcoli solo i valori che sembrano in un'altra unita'", () => {
+  const scritti = {
+    dataPrelievo: "2026-12-10",
+    ldlMisurato: 1.8,
+    apoB: 0.8,
+    creatinina: 90,
+    hdl: 54,
+    glicemia: 96,
+  };
+  expect(esamiPerICalcoli(scritti)).toEqual({
+    dataPrelievo: "2026-12-10",
+    hdl: 54,
+    glicemia: 96,
+  });
+  expect(scritti.ldlMisurato).toBe(1.8); // la visita non si tocca
 });

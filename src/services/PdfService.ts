@@ -24,7 +24,7 @@ import {
   parseAnamnesiConfig,
 } from "../utils/anamnesiStrutturata";
 import { getRicettaTesto } from "../utils/ricettaTemplate";
-import { MARCATORE_GRASSETTO } from "../utils/grassettoReferto";
+import { MARCATORE_GRASSETTO, senzaMarcatori } from "../utils/grassettoReferto";
 import { emailSuiDocumenti, titoloMedico } from "../utils/doctorProfile";
 import {
   calcolaCaloNotturno,
@@ -3000,12 +3000,18 @@ export class PdfService {
   private static schedaRischioCv(
     categoria: NonNullable<Visit["visita"]>["categoriaRischioCv"],
     lab: NonNullable<Visit["visita"]>["laboratorio"],
-    sintesi: string | undefined,
+    sintesiScritta: string | undefined,
   ): SchedaInquadramento | null {
+    // La sintesi del medico si stampa tutta in grassetto (chiesto da Trani il 9
+    // dicembre 2026). I marcatori valgono riga per riga, quindi uno per riga.
+    const sintesi = senzaMarcatori(sintesiScritta)
+      .split("\n")
+      .map((riga) => (riga.trim() ? `${MARCATORE_GRASSETTO}${riga}${MARCATORE_GRASSETTO}` : riga))
+      .join("\n");
     if (!categoria) {
       // Senza classe resta la sola sintesi scritta dal medico, che e' comunque
       // un inquadramento e sta nel gruppo con gli altri.
-      if (!sintesi?.trim()) return null;
+      if (!sintesi.trim()) return null;
       return { titolo: "Sintesi del rischio", righe: [], testo: sintesi };
     }
 
@@ -3044,7 +3050,7 @@ export class PdfService {
       },
       {
         label: "ApoB",
-        value: lab?.apoB != null ? `${lab.apoB} mg/dL` : "",
+        value: lab?.apoB != null ? `${Math.round(lab.apoB)} mg/dL` : "",
         forte: apoBEsito != null && !apoBEsito.aTarget,
       },
     ];
@@ -3374,6 +3380,11 @@ export class PdfService {
         forte: this.fuoriNorma("lab.potassio", lab.potassio),
       },
       {
+        label: "Calcemia",
+        value: mg(lab.calcemia),
+        forte: this.fuoriNorma("lab.calcemia", lab.calcemia),
+      },
+      {
         label: "Emoglobina",
         value: lab.emoglobina != null ? `${lab.emoglobina} g/dL` : "",
         forte: this.fuoriNorma("lab.emoglobina", lab.emoglobina, sesso),
@@ -3384,6 +3395,11 @@ export class PdfService {
         forte: this.fuoriNorma("lab.ferritina", lab.ferritina, sesso),
       },
       {
+        label: "Piastrine",
+        value: lab.piastrine != null ? `${lab.piastrine} ×10³/µL` : "",
+        forte: this.fuoriNorma("lab.piastrine", lab.piastrine),
+      },
+      {
         label: "AST",
         value: lab.ast != null ? `${lab.ast} U/L` : "",
         forte: this.fuoriNorma("lab.ast", lab.ast),
@@ -3392,6 +3408,11 @@ export class PdfService {
         label: "ALT",
         value: lab.alt != null ? `${lab.alt} U/L` : "",
         forte: this.fuoriNorma("lab.alt", lab.alt),
+      },
+      {
+        label: "Gamma-GT",
+        value: lab.gammaGt != null ? `${lab.gammaGt} U/L` : "",
+        forte: this.fuoriNorma("lab.gammaGt", lab.gammaGt, sesso),
       },
       {
         label: "Uricemia",

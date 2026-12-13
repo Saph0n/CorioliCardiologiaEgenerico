@@ -42,6 +42,9 @@ const REGOLE: Record<string, RegolaUnita> = {
   "lab.tg": { unita: "mmol/L", sotto: 10, converti: (v) => v * 88.57, decimali: 0 },
   "lab.apob": { unita: "g/L", sotto: 3, converti: (v) => v * 100, decimali: 0 },
   "lab.fibr": { unita: "g/L", sotto: 10, converti: (v) => v * 100, decimali: 0 },
+  "lab.ca": { unita: "mmol/L", sotto: 4, converti: (v) => v * 4.008, decimali: 1 },
+  // Il conteggio per microlitro (250000) invece che in migliaia.
+  "lab.plt": { unita: "/µL", oltre: 5000, converti: (v) => v / 1000, decimali: 0 },
   // ECG: intervalli in ms. Scritti in secondi (0,40) non superano mai 2; in ms
   // non scendono sotto 40.
   "ecg.pr": { unita: "secondi", sotto: 2, converti: (v) => v * 1000, decimali: 0 },
@@ -85,4 +88,30 @@ export function suggerisciUnita(
     valore: convertito,
     testo: convertito.toFixed(regola.decimali).replace(".", ","),
   };
+}
+
+/** Gli esami che entrano nei calcoli (obiettivi, SCORE2, MESA, eGFR, HOMA). */
+const ESAMI_DEI_CALCOLI = {
+  colesteroloTotale: "lab.tot",
+  hdl: "lab.hdl",
+  trigliceridi: "lab.tg",
+  ldlMisurato: "lab.ldl",
+  apoB: "lab.apob",
+  glicemia: "lab.gli",
+  creatinina: "lab.crea",
+};
+
+/**
+ * Gli esami su cui si fanno i conti: un valore che sembra in un'altra unita' ne
+ * resta fuori finche' il medico non lo converte. Un LDL di 1,8 (mmol/L) letto
+ * come mg/dL era "a obiettivo" in qualunque classe di rischio.
+ */
+export function esamiPerICalcoli<
+  T extends Partial<Record<keyof typeof ESAMI_DEI_CALCOLI, number>>,
+>(lab: T): T {
+  const usabili = { ...lab };
+  for (const campo of Object.keys(ESAMI_DEI_CALCOLI) as (keyof typeof ESAMI_DEI_CALCOLI)[]) {
+    if (suggerisciUnita(ESAMI_DEI_CALCOLI[campo], lab[campo])) delete usabili[campo];
+  }
+  return usabili;
 }

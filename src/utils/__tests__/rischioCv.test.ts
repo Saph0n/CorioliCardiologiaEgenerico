@@ -70,8 +70,19 @@ describe("confronto con l'obiettivo", () => {
     expect(esito?.testo).toContain("A obiettivo");
   });
 
-  it("considera a obiettivo il valore esattamente sulla soglia", () => {
-    expect(confrontaConTarget(70, "alto", TARGET_LDL)?.aTarget).toBe(true);
+  it("non considera a obiettivo il valore sulla soglia: le linee guida dicono <", () => {
+    const esito = confrontaConTarget(70, "alto", TARGET_LDL);
+    expect(esito?.aTarget).toBe(false);
+    expect(esito?.scostamento).toBe(0);
+    expect(esito?.testo).toBe("Sulla soglia: l'obiettivo è < 70 mg/dL");
+    expect(confrontaConTarget(69, "alto", TARGET_LDL)?.aTarget).toBe(true);
+  });
+
+  it("giudica il valore come si legge, in mg/dL interi", () => {
+    // Un LDL stimato di 69,6 si stampa 70: non puo' dirsi sotto 70.
+    expect(confrontaConTarget(69.6, "alto", TARGET_LDL)?.aTarget).toBe(false);
+    expect(confrontaConTarget(69.4, "alto", TARGET_LDL)?.aTarget).toBe(true);
+    expect(confrontaConTarget(70.4, "alto", TARGET_LDL)?.testo).toContain("Sulla soglia");
   });
 
   it("non confronta senza classe di rischio dichiarata", () => {

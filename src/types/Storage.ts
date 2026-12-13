@@ -606,8 +606,12 @@ export interface LaboratorioData {
   sodio?: number;
   /** Potassio (mmol/L = mEq/L). */
   potassio?: number;
+  /** Calcemia totale (mg/dL): segue l'albumina, che qui non c'e'. */
+  calcemia?: number;
   /** Emoglobina (g/dL). */
   emoglobina?: number;
+  /** Piastrine (×10³/µL, che sono gli stessi ×10⁹/L). */
+  piastrine?: number;
   /**
    * Ferritina (ng/mL, che sono gli stessi µg/L). E' una proteina di fase
    * acuta: con una flogosi in atto sale anche se le riserve di ferro sono
@@ -618,6 +622,8 @@ export interface LaboratorioData {
   ast?: number;
   /** Alanina aminotransferasi (U/L). */
   alt?: number;
+  /** Gamma-glutamil transferasi (U/L). */
+  gammaGt?: number;
   /** Acido urico (mg/dL). */
   uricemia?: number;
   /**

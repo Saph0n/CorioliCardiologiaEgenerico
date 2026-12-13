@@ -86,6 +86,7 @@ import {
   Info,
   Plus,
   FlaskConical,
+  TrendingDown,
 } from "lucide-react";
 import { useToast } from "../../contexts/ToastContext";
 import { EVENTO_REFERTO_APERTO } from "../../components/guida/passiGuida";
@@ -109,6 +110,7 @@ import { ConfirmDangerModal } from "../../components/ConfirmDangerModal";
 import { PageSkeletonContent } from "../../components/AppStartupSkeleton";
 import { ProntuarioModal } from "../../components/cardio/ProntuarioModal";
 import { ProntuarioImagingModal } from "../../components/cardio/ProntuarioImagingModal";
+import { SimulazioneLdlModal } from "../../components/cardio/SimulazioneLdlModal";
 import { applicaBozze } from "../../utils/bozzeMisure";
 import {
   MODULI_OPZIONALI,
@@ -119,7 +121,7 @@ import {
   type ChiaveModuloOpzionale,
   type ModuliVisitaAttivi,
 } from "../../utils/moduliVisita";
-import { suggerisciUnita } from "../../utils/unitaEsami";
+import { esamiPerICalcoli, suggerisciUnita } from "../../utils/unitaEsami";
 import {
   CalcSuggestion,
   CardColonna,
@@ -186,6 +188,7 @@ import {
 import {
   CATEGORIA_RISCHIO_LABELS,
   CATEGORIE_RISCHIO_CV,
+  CRITERI_RISCHIO_ESTREMO,
   FATTORI_RISCHIO_CV,
   TARGET_APOB,
   TARGET_LDL,
@@ -579,12 +582,15 @@ const MISURE: Record<string, { path: string; range?: ChiaveMisura }> = {
   "lab.alb": { path: "laboratorio.albuminuria", range: "lab.albuminuria" },
   "lab.na": { path: "laboratorio.sodio", range: "lab.sodio" },
   "lab.k": { path: "laboratorio.potassio", range: "lab.potassio" },
+  "lab.ca": { path: "laboratorio.calcemia", range: "lab.calcemia" },
   "lab.hb": { path: "laboratorio.emoglobina", range: "lab.emoglobina" },
   "lab.ferr": { path: "laboratorio.ferritina", range: "lab.ferritina" },
+  "lab.plt": { path: "laboratorio.piastrine", range: "lab.piastrine" },
   "lab.apob": { path: "laboratorio.apoB", range: "lab.apoB" },
   "lab.lpa": { path: "laboratorio.lpa", range: "lab.lpa" },
   "lab.ast": { path: "laboratorio.ast", range: "lab.ast" },
   "lab.alt": { path: "laboratorio.alt", range: "lab.alt" },
+  "lab.ggt": { path: "laboratorio.gammaGt", range: "lab.gammaGt" },
   "lab.uric": { path: "laboratorio.uricemia", range: "lab.uricemia" },
   // Nessuna soglia finche' non la indica il cardiologo.
   "lab.azot": { path: "laboratorio.azotemia" },
@@ -699,7 +705,7 @@ type VoceEsame = {
   chiave: string;
   label: string;
   unita: string;
-  /** Falso per i valori interi (mg/dL dei lipidi, U/L…): niente virgola. */
+  /** Falso per i valori di solito interi (mg/dL dei lipidi, U/L…): "1.250" e' 1250. */
   decimali?: boolean;
 };
 
@@ -718,6 +724,10 @@ type VoceEsame = {
  * del laboratorio, e stanno nella colonna di mezzo: quella della funzione
  * renale era gia' la piu' lunga. La ferritina sta sotto l'emoglobina, perche'
  * e' con quella che si legge.
+ *
+ * Calcemia, gamma-GT e piastrine (9 dicembre 2026): la calcemia con gli
+ * elettroliti, la gamma-GT dopo le transaminasi, le piastrine sotto la
+ * ferritina, senza separarla dall'emoglobina.
  */
 const VOCI_ESAMI = {
   burden: [
@@ -742,6 +752,7 @@ const VOCI_ESAMI = {
   elettroliti: [
     { chiave: "lab.na", label: "Sodio", unita: "mmol/L", decimali: false },
     { chiave: "lab.k", label: "Potassio", unita: "mmol/L" },
+    { chiave: "lab.ca", label: "Calcemia", unita: "mg/dL" },
   ],
   renale: [
     { chiave: "lab.crea", label: "Creatinina", unita: "mg/dL" },
@@ -750,10 +761,12 @@ const VOCI_ESAMI = {
   altri: [
     { chiave: "lab.ast", label: "AST", unita: "U/L", decimali: false },
     { chiave: "lab.alt", label: "ALT", unita: "U/L", decimali: false },
+    { chiave: "lab.ggt", label: "Gamma-GT", unita: "U/L", decimali: false },
     { chiave: "lab.uric", label: "Uricemia", unita: "mg/dL" },
     { chiave: "lab.azot", label: "Azotemia", unita: "mg/dL", decimali: false },
     { chiave: "lab.hb", label: "Emoglobina", unita: "g/dL" },
     { chiave: "lab.ferr", label: "Ferritina", unita: "ng/mL", decimali: false },
+    { chiave: "lab.plt", label: "Piastrine", unita: "×10³/µL", decimali: false },
     { chiave: "lab.tsh", label: "TSH", unita: "mU/L" },
   ],
 } satisfies Record<string, VoceEsame[]>;
@@ -1874,7 +1887,10 @@ export default function AddVisit() {
     return Number.isFinite(n) && n > 0 ? n : undefined;
   }, [patient?.dataNascita]);
 
-  const lab = visitaData.laboratorio;
+  const lab = useMemo(
+    () => esamiPerICalcoli(visitaData.laboratorio),
+    [visitaData.laboratorio],
+  );
 
   const ldlCalc = useMemo(
     () => calcolaLdlFriedewald(lab.colesteroloTotale, lab.hdl, lab.trigliceridi),
@@ -2037,9 +2053,9 @@ export default function AddVisit() {
   );
 
   /** Valore corrente di una misura, dal percorso `blocco.campo`. */
-  const valoreMisura = (path: string): number | undefined => {
+  const valoreMisura = (path: string, visita: object = visitaData): number | undefined => {
     const [blocco, campo] = path.split(".");
-    const b = (visitaData as unknown as Record<string, unknown>)[blocco] as
+    const b = (visita as Record<string, unknown>)[blocco] as
       | Record<string, unknown>
       | undefined;
     const v = b?.[campo];
@@ -2586,6 +2602,7 @@ export default function AddVisit() {
     setIsProntuarioOpen(true);
   };
   const [isProntuarioImagingOpen, setIsProntuarioImagingOpen] = useState(false);
+  const [isSimulazioneLdlOpen, setIsSimulazioneLdlOpen] = useState(false);
   // La seconda misurazione della pressione si apre a richiesta, e resta aperta
   // finche' ha un valore.
   const [mostraPa2, setMostraPa2] = useState(false);
@@ -2891,8 +2908,10 @@ export default function AddVisit() {
   const anomaliePrimaDiStampare = (): { testo: string; correggi: () => void }[] => {
     const elenco: { testo: string; correggi: () => void }[] = [];
     const numero = (v: number | undefined) => String(v).replace(".", ",");
+    // Con Ctrl+P il cursore e' ancora nel campo: conta anche quel valore.
+    const completa = visitaCompleta();
     for (const v of Object.values(VOCI_ESAMI).flat() as VoceEsame[]) {
-      const valore = valoreMisura(MISURE[v.chiave].path);
+      const valore = valoreMisura(MISURE[v.chiave].path, completa);
       const sospetto = suggerisciUnita(v.chiave, valore);
       if (sospetto) {
         elenco.push({
@@ -2902,7 +2921,7 @@ export default function AddVisit() {
       }
     }
     for (const m of MISURE_CON_UNITA) {
-      const valore = valoreMisura(MISURE[m.chiave].path);
+      const valore = valoreMisura(MISURE[m.chiave].path, completa);
       const sospetto = suggerisciUnita(m.chiave, valore);
       if (sospetto) {
         elenco.push({
@@ -3284,6 +3303,7 @@ export default function AddVisit() {
                       label="Asse QRS"
                       unit="°"
                       decimals={false}
+                      negativi
                       value={visitaData.ecg.asse}
                       onValueChange={(v) => handleBloccoChange("ecg", "asse", v)}
                       draft={draftOf("ecg.asse")}
@@ -5816,6 +5836,11 @@ export default function AddVisit() {
                   {CATEGORIE_RISCHIO_CV.map((c) => (
                     <SelectItem key={c} textValue={CATEGORIA_RISCHIO_LABELS[c]}>
                       {CATEGORIA_RISCHIO_LABELS[c]}
+                      {c === "molto-alto-ricorrente" && (
+                        <span className="block text-[11px] text-default-500">
+                          {CRITERI_RISCHIO_ESTREMO}
+                        </span>
+                      )}
                       <span className="block text-[11px] text-default-500">
                         LDL {descriviTargetLdl(c)}
                       </span>
@@ -5842,6 +5867,21 @@ export default function AddVisit() {
                       : undefined
                   }
                 />
+                {/* Le funzioni di LDL-C Goal chieste dal cardiologo (9 dicembre
+                    2026), con le riduzioni delle linee guida: serve l'LDL e la
+                    classe, come al riquadro qui sopra. */}
+                {ldlEffettivo && categoriaRischio && (
+                  <Button
+                    size="sm"
+                    variant="flat"
+                    color="primary"
+                    className="w-full"
+                    startContent={<TrendingDown size={15} />}
+                    onPress={() => setIsSimulazioneLdlOpen(true)}
+                  >
+                    Simula terapia ipolipemizzante
+                  </Button>
+                )}
                 <RiquadroTarget
                   label="Obiettivo ApoB"
                   esito={apoBTarget}
@@ -6295,7 +6335,12 @@ export default function AddVisit() {
           scrivono direttamente nella visita: "Fatto" chiude e basta. */}
       <AppModal
         isOpen={esamiAperti}
-        onOpenChange={setEsamiAperti}
+        onOpenChange={(aperta) => {
+          // Con Esc il campo sparisce senza perdere il focus: il valore restava
+          // in bozza e la colonna diceva "Nessun valore in questa visita".
+          if (!aperta) (document.activeElement as HTMLElement | null)?.blur();
+          setEsamiAperti(aperta);
+        }}
         size="5xl"
         scrollBehavior="inside"
         placement="center"
@@ -6547,6 +6592,16 @@ export default function AddVisit() {
           </ModalFooter>
         </ModalContent>
       </AppModal>
+
+      {ldlEffettivo && categoriaRischio && (
+        <SimulazioneLdlModal
+          isOpen={isSimulazioneLdlOpen}
+          onClose={() => setIsSimulazioneLdlOpen(false)}
+          ldl={ldlEffettivo.valore}
+          stimato={ldlEffettivo.fonte === "stimato"}
+          categoria={categoriaRischio}
+        />
+      )}
 
       {/* Montati solo a prontuario attivo: i pulsanti che li aprono sono gia'
           nascosti, e cosi' non resta modo di arrivarci comunque. */}

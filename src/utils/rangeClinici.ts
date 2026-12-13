@@ -84,10 +84,13 @@ export type ChiaveMisura =
   | "lab.albuminuria"
   | "lab.sodio"
   | "lab.potassio"
+  | "lab.calcemia"
   | "lab.emoglobina"
   | "lab.ferritina"
+  | "lab.piastrine"
   | "lab.ast"
   | "lab.alt"
+  | "lab.gammaGt"
   | "lab.uricemia"
   | "lab.tsh"
   | "lab.hsPcr"
@@ -482,6 +485,46 @@ export function valutaMisura(
       if (n < 3.5) return attenzione("3,0-3,4 mmol/L: ipokaliemia", "ipokaliemia");
       return norma;
 
+    // Calcemia, piastrine e gamma-GT (9 dicembre 2026), ciascuna con la sua
+    // fonte; **da far confermare al referente clinico** come le altre.
+    case "lab.calcemia":
+      // Calcio totale, letto con l'albumina. Norma 8,8-10,4 mg/dL (MSD Manual,
+      // = 2,2-2,6 mmol/L); gravita' dalla Society for Endocrinology (2016):
+      // da 3,0 mmol/L si tratta presto, oltre 3,5 d'urgenza, e sotto 1,9
+      // l'ipocalcemia e' severa. In mg/dL con la conversione abituale (x 4),
+      // la stessa con cui MSD scrive 8,8-10,4.
+      if (n > 14) return alterato("> 14 mg/dL (3,5 mmol/L): ipercalcemia severa", "ipercalcemia severa");
+      if (n >= 12) {
+        return alterato("12-14 mg/dL (3,0-3,5 mmol/L): ipercalcemia moderata", "ipercalcemia moderata");
+      }
+      if (n > 10.4) {
+        return attenzione("> 10,4 mg/dL: ipercalcemia (da leggere con l'albumina)", "ipercalcemia");
+      }
+      if (n < 7.6) {
+        return alterato("< 7,6 mg/dL (1,9 mmol/L): ipocalcemia severa", "ipocalcemia severa");
+      }
+      if (n < 8.8) {
+        return attenzione("< 8,8 mg/dL: ipocalcemia (da leggere con l'albumina)", "ipocalcemia");
+      }
+      return norma;
+
+    case "lab.piastrine":
+      // Fasce ARC-HBR (Circulation 2019): lieve 100-149, moderata 50-99,
+      // severa < 50; sotto 100 e' un criterio maggiore di alto rischio
+      // emorragico, quello che pesa sulla doppia antiaggregazione.
+      if (n < 50) {
+        return alterato("< 50 ×10³/µL: piastrinopenia severa (alto rischio emorragico)", "piastrinopenia severa");
+      }
+      if (n < 100) {
+        return alterato(
+          "50-99 ×10³/µL: piastrinopenia moderata (alto rischio emorragico)",
+          "piastrinopenia moderata",
+        );
+      }
+      if (n < 150) return attenzione("100-149 ×10³/µL: piastrinopenia lieve", "piastrinopenia lieve");
+      if (n > 450) return attenzione("> 450 ×10³/µL: piastrinosi", "piastrinosi");
+      return norma;
+
     case "lab.emoglobina": {
       const limite = sesso === "F" ? 12 : 13;
       if (n < limite - 2) return alterato(`< ${limite - 2} g/dL: anemia di grado rilevante`);
@@ -520,6 +563,16 @@ export function valutaMisura(
       if (n > 120) return alterato("> 120 U/L: aumento marcato delle transaminasi");
       if (n > 40) return attenzione("> 40 U/L: sopra il riferimento indicativo");
       return norma;
+
+    case "lab.gammaGt": {
+      // Limiti superiori dello studio multicentrico IFCC (Ceriotti 2010): 40
+      // U/L nella donna, 68 nell'uomo; lo stesso studio avverte che non c'e'
+      // un riferimento valido ovunque, e fa fede quello del laboratorio. Senza
+      // sesso vale 68: si segnala solo cio' che e' alto in entrambi i sessi.
+      const limite = sesso === "F" ? 40 : 68;
+      if (n > limite) return attenzione(`> ${limite} U/L: sopra il riferimento indicativo`);
+      return norma;
+    }
 
     case "lab.uricemia": {
       const limite = sesso === "F" ? 6.0 : 7.2;

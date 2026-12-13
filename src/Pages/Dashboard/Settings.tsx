@@ -132,6 +132,8 @@ const CORIOLI_MS_STORE_ID = "9NM6RX4PNBDK";
 const CORIOLI_MS_STORE_WEB = `https://apps.microsoft.com/detail/${CORIOLI_MS_STORE_ID}?hl=it-it&gl=IT`;
 const CORIOLI_MS_STORE_APP = `ms-windows-store://pdp/?ProductId=${CORIOLI_MS_STORE_ID}`;
 
+const SU_MAC = typeof navigator !== "undefined" && /Mac/i.test(navigator.platform);
+
 async function openCorioliMicrosoftStore() {
   const api = (
     window as unknown as {
@@ -2714,10 +2716,11 @@ const SettingsScreen = () => {
                       <p className="text-sm font-medium text-foreground">Al server Corioli</p>
                       <p className="mt-0.5 text-xs leading-relaxed text-default-500">
                         Il tuo profilo (nome, email, telefono, specializzazione), la
-                        versione dell&apos;app e il numero di pazienti e visite, solo
-                        i totali. Più i messaggi che mandi all&apos;assistenza.
-                        Servono per assistenza e aggiornamenti
-                        {mostraAbbonamento ? " e per l'abbonamento" : ""}.
+                        versione dell&apos;app, quanto tempo la usi e quanti pazienti,
+                        visite e ricette fai: solo numeri, mai i contenuti. Più i
+                        messaggi che mandi all&apos;assistenza. Servono per assistenza,
+                        aggiornamenti{mostraAbbonamento ? ", abbonamento" : ""} e per capire
+                        come migliorare Corioli.
                       </p>
                     </div>
                   </li>
@@ -3001,17 +3004,21 @@ const SettingsScreen = () => {
             <div className="min-w-0 flex-1 basis-52">
               <p className="text-sm font-medium text-foreground">Aggiornamenti</p>
               <p className="mt-0.5 text-xs text-default-500">
-                Arrivano dal Microsoft Store: Libreria → Corioli Cardiologia.
+                {SU_MAC
+                  ? "Quando esce una versione nuova compare un avviso in alto, con il pulsante per installarla."
+                  : "Arrivano dal Microsoft Store: Libreria → Corioli Cardiologia."}
               </p>
             </div>
-            <Button
-              size="sm"
-              variant="bordered"
-              startContent={<ExternalLink size={14} />}
-              onPress={() => void openCorioliMicrosoftStore()}
-            >
-              Apri lo Store
-            </Button>
+            {!SU_MAC && (
+              <Button
+                size="sm"
+                variant="bordered"
+                startContent={<ExternalLink size={14} />}
+                onPress={() => void openCorioliMicrosoftStore()}
+              >
+                Apri lo Store
+              </Button>
+            )}
           </div>
         ) : null}
       </SezioneImpostazioni>

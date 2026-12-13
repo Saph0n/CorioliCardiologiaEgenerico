@@ -23,6 +23,7 @@ import {
   type CategoriaRischioCv,
 } from "./rischioCv";
 import { ordinaPerChiaveDecrescente } from "./ordinamento";
+import { esamiPerICalcoli } from "./unitaEsami";
 
 /** Da dove viene il valore di LDL mostrato. */
 export type FonteLdl = "dosato" | "stimato";
@@ -59,17 +60,20 @@ function gravita(categoria: CategoriaRischioCv): number {
   return CATEGORIE_RISCHIO_CV.indexOf(categoria);
 }
 
-/** Dalla visita piu' recente: la data si legge una volta per visita. */
+/** Dalla visita piu' recente; nello stesso giorno, dall'ultima creata. */
 function piuRecenti(visite: Visit[]): Visit[] {
-  return ordinaPerChiaveDecrescente(visite, (v) => new Date(v.dataVisita).getTime());
+  return ordinaPerChiaveDecrescente(
+    ordinaPerChiaveDecrescente(visite, (v) => new Date(v.createdAt).getTime()),
+    (v) => new Date(v.dataVisita).getTime(),
+  );
 }
 
 /** L'LDL di una visita: il dosato se c'e', altrimenti Friedewald. */
 function ldlDellaVisita(
   visita: Visit,
 ): { valore: number; fonte: FonteLdl; data: string } | null {
-  const lab = visita.visita?.laboratorio;
-  if (!lab) return null;
+  if (!visita.visita?.laboratorio) return null;
+  const lab = esamiPerICalcoli(visita.visita.laboratorio);
   const data = lab.dataPrelievo || visita.dataVisita;
   if (lab.ldlMisurato != null && lab.ldlMisurato > 0) {
     return { valore: lab.ldlMisurato, fonte: "dosato", data };
@@ -176,7 +180,8 @@ export function segmentiLdl(
   if (voce.ldl == null) return null;
   const meta = Math.floor(segmenti / 2);
   const passo = voce.obiettivo / meta;
-  if (voce.scostamento != null && voce.scostamento > 0) {
+  // 0 e' sulla soglia, quindi fuori: l'obiettivo e' "< soglia".
+  if (voce.scostamento != null && voce.scostamento >= 0) {
     return {
       entro: meta,
       oltre: Math.min(meta, Math.max(1, Math.round(voce.scostamento / passo))),

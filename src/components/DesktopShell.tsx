@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import AppNavbar from "./AppNavbar";
 import { CheckPatientModalProvider } from "../contexts/CheckPatientModalContext";
 import { UnsavedChangesProvider } from "../contexts/UnsavedChangesContext";
+import AvvisoAggiornamento from "./AvvisoAggiornamento";
 import BannerAbbonamento from "./abbonamento/BannerAbbonamento";
 
 type DesktopShellProps = {
@@ -65,6 +66,7 @@ export default function DesktopShell({ children, navbar }: DesktopShellProps) {
           <main className={`${senzaNavbar ? "pb-8" : "py-8"} ${SHELL_CLASS}`}>
             {/* Nella maschera della visita l'avviso toglierebbe spazio al referto */}
             {senzaNavbar ? null : <BannerAbbonamento />}
+            <AvvisoAggiornamento nascosto={senzaNavbar} />
             {children}
           </main>
         </div>

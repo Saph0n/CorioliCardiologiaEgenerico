@@ -1,9 +1,18 @@
-import { storageService } from './StorageServiceFallback';
+import { archivioDiProvaAperto, storageService } from './StorageServiceFallback';
+import { contaCreazione, type Creazione } from './UsoService';
 import { todayIsoDate } from '../utils/dateUtils';
 import { validateBackupData } from '../utils/backupValidation';
 import { createBackupFile } from './BackupFileService';
 import { Patient, Visit, VisitRevision, Doctor, Document, AppData, BackupImportMode, RichiestaEsameComplementare, CertificatoPaziente, RicettaPaziente, ArchivioModelliStampa, DocumentoStampa, ModelloStampa } from '../types/Storage';
 import { CHIAVE_MODELLI_STAMPA, modelloInUso, normalizzaArchivio } from '../utils/modelliStampa';
+
+/** Crea e conta per le statistiche d'uso; quello che si crea nella guida non conta. */
+async function creaContando<T>(cosa: Creazione, crea: () => Promise<T>): Promise<T> {
+  const nellaGuida = archivioDiProvaAperto();
+  const creato = await crea();
+  if (!nellaGuida) contaCreazione(cosa);
+  return creato;
+}
 
 // Servizio per gestire i pazienti offline
 export class PatientService {
@@ -26,7 +35,7 @@ export class PatientService {
   static async addPatient(
     patientData: Omit<Patient, 'id' | 'createdAt' | 'updatedAt'>,
   ): Promise<Patient> {
-    return await storageService.addPatient(patientData);
+    return await creaContando('pazienti', () => storageService.addPatient(patientData));
   }
 
   static async updatePatient(id: string, patientData: Partial<Patient>): Promise<Patient> {
@@ -82,7 +91,7 @@ export class VisitService {
   static async addVisit(
     visitData: Omit<Visit, 'id' | 'createdAt' | 'updatedAt'>,
   ): Promise<Visit> {
-    return await storageService.addVisit(visitData);
+    return await creaContando('visite', () => storageService.addVisit(visitData));
   }
 
   static async updateVisit(id: string, visitData: Partial<Visit>): Promise<Visit> {
@@ -185,7 +194,7 @@ export class RicettaService {
     farmaci?: RicettaPaziente['farmaci'];
     note?: string;
   }): Promise<RicettaPaziente> {
-    return await storageService.addRicetta(data);
+    return await creaContando('ricette', () => storageService.addRicetta(data));
   }
 
   static async update(id: string, data: Partial<Pick<RicettaPaziente, 'tipo' | 'dataRicetta' | 'testo' | 'farmaci' | 'note'>>): Promise<RicettaPaziente> {

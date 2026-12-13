@@ -280,8 +280,8 @@ export function creaArchivioDiProva(oggi: Date = new Date()): ContenutoArchivioD
     laboratorio: {
       dataPrelievo: fa(190), colesteroloTotale: 210, hdl: 42, trigliceridi: 180, apoB: 95,
       lpa: 60, glicemia: 102, insulina: 12, hba1c: 5.8, creatinina: 1.2, albuminuria: 45,
-      sodio: 139, potassio: 4.9, emoglobina: 14.2, ferritina: 145, ast: 28, alt: 32,
-      uricemia: 6.1, tsh: 2.4,
+      sodio: 139, potassio: 4.9, calcemia: 9.6, emoglobina: 14.2, ferritina: 145, piastrine: 251,
+      ast: 28, alt: 32, gammaGt: 41, uricemia: 6.1, tsh: 2.4,
     },
     sintesiRischio:
       "Prevenzione secondaria dopo evento coronarico, con calcium score in fascia severa: il " +

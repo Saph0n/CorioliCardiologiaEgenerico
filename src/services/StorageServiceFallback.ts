@@ -633,6 +633,10 @@ class LocalStorageFallbackService implements StorageService {
     return await this.records.count('visits');
   }
 
+  async countRicette(): Promise<number> {
+    return await this.records.count('ricette_paziente');
+  }
+
   async getVisitsByPatientId(patientId: string): Promise<Visit[]> {
     return await this.records.getByPatient<Visit>('visits', patientId);
   }
@@ -1589,12 +1593,13 @@ export function archivioDiProvaAperto(): boolean {
  * Quanti pazienti e visite ha l'archivio vero, anche a guida aperta: la
  * telemetria di licenza non deve contare i pazienti inventati.
  */
-export async function conteggiArchivioReale(): Promise<{ pazienti: number; visite: number }> {
-  const [pazienti, visite] = await Promise.all([
+export async function conteggiArchivioReale(): Promise<{ pazienti: number; visite: number; ricette: number }> {
+  const [pazienti, visite, ricette] = await Promise.all([
     archivioReale.countPatients(),
     archivioReale.countVisits(),
+    archivioReale.countRicette(),
   ]);
-  return { pazienti, visite };
+  return { pazienti, visite, ricette };
 }
 
 /**
